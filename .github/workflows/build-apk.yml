@@ -1,0 +1,64 @@
+name: Build Tawasol APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Init Capacitor Android app
+        run: |
+          mkdir -p app_build
+          cp -r www app_build/www
+          cd app_build
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init Tawasol com.tawasol.app --web-dir www
+          npx cap add android
+          npx cap copy android
+
+      - name: Apply pic.jpg as Android app icon
+        run: |
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          for dir in app_build/android/app/src/main/res/mipmap-*; do
+            case "$dir" in
+              *mdpi) size=48 ;;
+              *hdpi) size=72 ;;
+              *xhdpi) size=96 ;;
+              *xxhdpi) size=144 ;;
+              *xxxhdpi) size=192 ;;
+              *) size=192 ;;
+            esac
+            convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher.png"
+            convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher_round.png"
+            convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher_foreground.png"
+          done
+
+      - name: Build Debug APK
+        run: |
+          cd app_build/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tawasol-APK
+          path: app_build/android/app/build/outputs/apk/debug/app-debug.apk
