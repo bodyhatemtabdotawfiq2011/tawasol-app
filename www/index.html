@@ -76,6 +76,12 @@
     .ticks.delivered { color: #e2e8f0; }
     .ticks.read { color: #38bdf8; }
     .badge { font-size: 12px; padding: 4px 9px; border-radius: 999px; background: #080d19; color: var(--muted); border: 1px solid var(--border); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: 999px; background: #080d19; border: 1px solid var(--border); font-size: 12px;
+    }
+    .chip button { padding: 0 4px; background: transparent; color: #f87171; font-size: 13px; flex: 0 0 auto; }
     .toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
       background: #080d19; border: 1px solid var(--border); color: #fff;
@@ -203,7 +209,14 @@
     <div id="tab-groups" class="card" style="display:none; flex-direction:column; gap:10px;">
       <h3>جروب جديد</h3>
       <input id="group-name" autocomplete="off" placeholder="اسم الجروب" />
-      <input id="group-members" autocomplete="off" placeholder="أعضاء (مفصولة بفاصلة)" />
+      <div style="margin-top:4px;">
+        <strong>إضافة أعضاء الجروب</strong>
+        <input id="group-member-input" autocomplete="off" placeholder="اكتب الرقم أو اليوزر نيم" oninput="toggleAddGroupMemberBtn()" />
+        <div id="add-member-btn-wrap" class="row" style="display:none; margin-top:8px;">
+          <button type="button" class="btn-secondary" onclick="addDraftGroupMember()">إضافة عضو</button>
+        </div>
+        <div id="draft-group-members" class="chips"></div>
+      </div>
       <button class="btn-primary" onclick="createGroup()">إنشاء</button>
       <div id="groups-list" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
@@ -227,7 +240,7 @@
         <option value="de">Deutsch</option>
         <option value="tr">Türkçe</option>
       </select>
-      <div class="badge" id="notif-status-badge">الإشعارات: غير محدد</div>
+      <div class="badge" id="notif-status-badge">الإشعارات: بانتظار الإذن</div>
       <button class="btn-secondary" onclick="requestNotificationPermission(true)">طلب إذن الإشعارات</button>
       <button class="btn-ghost" onclick="editAccount()">تعديل الحساب</button>
       <button class="btn-danger" onclick="resetLocalData()">تسجيل خروج ومسح البيانات</button>
@@ -251,7 +264,7 @@
     </div>
   </section>
 
-  <!-- تأكيد الخروج -->
+  <!-- تأكيد الخروج (ضغطتين ورا بعض) -->
   <div id="exit-modal" class="modal-backdrop">
     <div class="card" style="max-width:340px; width:100%; text-align:center;">
       <h3>هل أنت متأكد من أنك تريد الخروج؟</h3>
@@ -262,10 +275,22 @@
     </div>
   </div>
 
+  <!-- طلب إذن الإشعارات داخل التطبيق عند عدم توفر Web Notification -->
+  <div id="notif-modal" class="modal-backdrop">
+    <div class="card" style="max-width:340px; width:100%; text-align:center;">
+      <h3>السماح بالإشعارات</h3>
+      <p style="margin-top:6px;">هل تسمح لتطبيق Tawasol بإرسال إشعارات الرسائل؟</p>
+      <div class="row">
+        <button class="btn-secondary" onclick="setAppNotifPermission(false)">عدم السماح</button>
+        <button class="btn-primary" onclick="setAppNotifPermission(true)">سماح</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "tawasol_state_v4";
+    const STORAGE_KEY = "tawasol_state_v5";
     const DB_NAME = "tawasol_db";
     const STORE_NAME = "kv";
 
@@ -281,6 +306,8 @@
     const defaultState = {
       lang: "ar",
       setupCompleted: false,
+      notifAsked: false,
+      notifEnabled: false,
       profile: { phone: "", username: "", name: "", bio: "", avatar: "" },
       senderOnline: true,
       activeChatId: null,
@@ -290,6 +317,7 @@
     };
 
     let state = Object.assign({}, defaultState);
+    let draftGroupMembers = [];
     let currentScreen = "s-welcome";
     let lastBackPress = 0;
 
@@ -382,9 +410,7 @@
       renderAvatarInto(document.getElementById("welcome-avatar"), state.profile.avatar);
     }
 
-    function openGallery() {
-      document.getElementById("gallery-input").click();
-    }
+    function openGallery() { document.getElementById("gallery-input").click(); }
 
     function onGalleryPicked(e) {
       const file = e.target.files[0];
@@ -476,6 +502,7 @@
       document.getElementById("net-badge").textContent = state.senderOnline ? "متصل" : "بدون نت";
       document.getElementById("lang-select").value = state.lang;
       updateNotificationBadge();
+      renderDraftGroupMembers();
 
       const sorted = [...state.members].sort((a, b) => (b.lastMsgAt || 0) - (a.lastMsgAt || 0));
       const chatsEl = document.getElementById("tab-chats");
@@ -505,6 +532,34 @@
           <div><strong>👥 ${g.name}</strong><div style="font-size:12px;color:var(--muted);">${g.members.join(", ")}</div></div>
         </div>
       `).join("") || "<p>لا توجد جروبات.</p>";
+    }
+
+    function toggleAddGroupMemberBtn() {
+      const val = document.getElementById("group-member-input").value.trim();
+      document.getElementById("add-member-btn-wrap").style.display = val ? "flex" : "none";
+    }
+
+    function addDraftGroupMember() {
+      const input = document.getElementById("group-member-input");
+      const val = input.value.trim();
+      if (!val) return;
+      if (!draftGroupMembers.includes(val)) draftGroupMembers.push(val);
+      input.value = "";
+      toggleAddGroupMemberBtn();
+      renderDraftGroupMembers();
+    }
+
+    function removeDraftGroupMember(idx) {
+      draftGroupMembers.splice(idx, 1);
+      renderDraftGroupMembers();
+    }
+
+    function renderDraftGroupMembers() {
+      const wrap = document.getElementById("draft-group-members");
+      if (!wrap) return;
+      wrap.innerHTML = draftGroupMembers.map((m, i) => `
+        <span class="chip">${m}<button type="button" onclick="removeDraftGroupMember(${i})">×</button></span>
+      `).join("");
     }
 
     function addMember() {
@@ -538,13 +593,16 @@
 
     function createGroup() {
       const name = document.getElementById("group-name").value.trim();
-      const raw = document.getElementById("group-members").value.trim();
+      const pending = document.getElementById("group-member-input").value.trim();
+      if (pending && !draftGroupMembers.includes(pending)) draftGroupMembers.push(pending);
       if (!name) return;
-      const g = { id: "g_" + Date.now(), name, members: raw ? raw.split(",").map(s => s.trim()).filter(Boolean) : [] };
+      const g = { id: "g_" + Date.now(), name, members: [...draftGroupMembers] };
       state.groups.unshift(g);
       state.messages[g.id] = [];
+      draftGroupMembers = [];
       document.getElementById("group-name").value = "";
-      document.getElementById("group-members").value = "";
+      document.getElementById("group-member-input").value = "";
+      toggleAddGroupMemberBtn();
       save();
       renderApp();
     }
@@ -676,29 +734,62 @@
       save();
     }
 
+    function getCapacitorLocalNotifications() {
+      return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    }
+
     function updateNotificationBadge() {
       const badge = document.getElementById("notif-status-badge");
       if (!badge) return;
-      if (!("Notification" in window)) {
-        badge.textContent = "الإشعارات: غير مدعومة في هذا العرض";
+      if ("Notification" in window) {
+        const map = { granted: "مفعّلة", denied: "مرفوضة", default: "بانتظار الإذن" };
+        badge.textContent = "الإشعارات: " + (map[Notification.permission] || Notification.permission);
         return;
       }
-      const map = { granted: "مفعّلة", denied: "مرفوضة", default: "بانتظار الإذن" };
-      badge.textContent = "الإشعارات: " + (map[Notification.permission] || Notification.permission);
+      badge.textContent = "الإشعارات: " + (state.notifEnabled ? "مفعّلة (داخل التطبيق)" : "غير مفعّلة");
+    }
+
+    function setAppNotifPermission(allow) {
+      state.notifAsked = true;
+      state.notifEnabled = allow;
+      document.getElementById("notif-modal").classList.remove("show");
+      save();
+      updateNotificationBadge();
+      showToast(allow ? "تم السماح بالإشعارات" : "تم رفض الإشعارات");
     }
 
     async function requestNotificationPermission(showFeedback = false) {
-      if (!("Notification" in window)) {
+      const capNotif = getCapacitorLocalNotifications();
+      if (capNotif && typeof capNotif.requestPermissions === "function") {
+        try {
+          const res = await capNotif.requestPermissions();
+          state.notifAsked = true;
+          state.notifEnabled = res.display === "granted";
+          save();
+          updateNotificationBadge();
+          if (showFeedback) showToast(state.notifEnabled ? "تم السماح بالإشعارات" : "لم يتم السماح بالإشعارات");
+          return;
+        } catch (_) {}
+      }
+
+      if ("Notification" in window) {
+        if (Notification.permission === "default") {
+          try {
+            const res = await Notification.requestPermission();
+            state.notifAsked = true;
+            state.notifEnabled = res === "granted";
+            save();
+            if (showFeedback) showToast(res === "granted" ? "تم السماح بالإشعارات" : "لم يتم السماح بالإشعارات");
+          } catch (_) {}
+        } else if (showFeedback) {
+          showToast("حالة الإشعارات: " + Notification.permission);
+        }
         updateNotificationBadge();
         return;
       }
-      if (Notification.permission === "default") {
-        try {
-          const res = await Notification.requestPermission();
-          if (showFeedback) showToast(res === "granted" ? "تم السماح بالإشعارات" : "لم يتم السماح بالإشعارات");
-        } catch (_) {}
-      } else if (showFeedback) {
-        showToast("حالة الإشعارات: " + Notification.permission);
+
+      if (showFeedback || !state.notifAsked) {
+        document.getElementById("notif-modal").classList.add("show");
       }
       updateNotificationBadge();
     }
@@ -715,9 +806,11 @@
       }
     }
 
-    history.pushState({ appGuard: true }, "");
-    window.addEventListener("popstate", () => {
-      history.pushState({ appGuard: true }, "");
+    function handleAndroidBack() {
+      if (document.getElementById("notif-modal").classList.contains("show")) {
+        setAppNotifPermission(false);
+        return;
+      }
       if (document.getElementById("exit-modal").classList.contains("show")) {
         closeExitModal();
         return;
@@ -734,7 +827,19 @@
         lastBackPress = now;
         showToast("اضغط رجوع مرة أخرى لتأكيد الخروج");
       }
+    }
+
+    history.pushState({ appGuard: true }, "");
+    window.addEventListener("popstate", () => {
+      history.pushState({ appGuard: true }, "");
+      handleAndroidBack();
     });
+
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+      window.Capacitor.Plugins.App.addListener("backButton", () => {
+        handleAndroidBack();
+      });
+    }
 
     (async function init() {
       await loadPersistentState();
