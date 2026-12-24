@@ -2,287 +2,322 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tawasol - تواصل</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>تواصل - Tawasol</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #131c31;
-      --card-2: #1b2742;
-      --accent: #16a34a;
-      --accent-2: #22c55e;
-      --text: #f8fafc;
+      --bg: #0b1220;
+      --card: #131d33;
+      --card-2: #192642;
+      --text: #eef2ff;
       --muted: #94a3b8;
-      --border: #273654;
+      --border: #27385c;
+      --accent: #16a34a;
+      --accent-hover: #15803d;
+      --danger: #dc2626;
+      --online: #22c55e;
+      --offline: #64748b;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
-    .screen { display: none; max-width: 520px; margin: 0 auto; padding: 14px; min-height: 100vh; }
-    .screen.active { display: flex; flex-direction: column; gap: 12px; }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px;
+    }
+
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 18px; padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
     }
-    h1, h2, h3 { margin: 0 0 6px; font-weight: 800; }
-    p { margin: 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+
+    .header-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .profile-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--accent);
+      background: var(--card-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .profile-text { min-width: 0; }
+    .profile-name { font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .profile-sub { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot.online { background: var(--online); }
+    .dot.offline { background: var(--offline); }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tab-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    h3 { margin: 0 0 8px; font-size: 15px; }
+
     input, textarea, select {
-      width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
-      background: #080d19; color: var(--text); font-size: 15px; margin-top: 8px; outline: none;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      outline: none;
     }
-    input:focus, textarea:focus, select:focus { border-color: var(--accent-2); }
-    .row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+
+    input:focus, textarea:focus { border-color: var(--accent); }
+
     button {
-      flex: 1; padding: 12px 14px; border: 0; border-radius: 12px;
-      font-weight: 700; cursor: pointer; font-size: 14px; transition: transform 0.08s ease, opacity 0.15s ease;
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
     }
-    button:active { transform: scale(0.98); }
-    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
-    .btn-secondary { background: var(--card-2); color: #fff; border: 1px solid var(--border); }
-    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
-    .btn-danger { background: #991b1b; color: #fff; }
-    .error { color: #f87171; font-size: 13px; min-height: 18px; margin-top: 6px; }
-    .avatars-grid {
-      display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
-      max-height: 260px; overflow-y: auto; padding: 8px; background: #080d19; border-radius: 14px; border: 1px solid var(--border);
+
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      width: fit-content;
     }
-    .avatar-btn { padding: 3px; border-radius: 12px; background: var(--card); border: 2px solid transparent; }
-    .avatar-btn.selected { border-color: var(--accent-2); }
-    .avatar-preview { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent-2); }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .tab { padding: 10px 6px; font-size: 13px; background: var(--card); color: var(--muted); border-radius: 12px; border: 1px solid var(--border); }
-    .tab.active { background: var(--accent); color: #fff; border-color: transparent; }
+
     .item {
-      display: flex; align-items: center; gap: 12px; padding: 12px;
-      background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+      cursor: pointer;
     }
-    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-    .online { background: #22c55e; }
-    .offline { background: #64748b; }
+
+    .item:hover { border-color: var(--accent); }
+
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+
     .chat-box {
-      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
-      padding: 12px; background: #080d19; border-radius: 16px; border: 1px solid var(--border); min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
     }
+
     .msg {
-      max-width: 82%; padding: 10px 13px; border-radius: 16px 16px 16px 4px;
-      background: var(--card-2); align-self: flex-start; border: 1px solid var(--border);
+      max-width: 82%;
+      padding: 9px 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      word-break: break-word;
     }
-    .msg.me {
-      background: linear-gradient(135deg, #14532d, #166534);
-      align-self: flex-end; border-radius: 16px 16px 4px 16px; border-color: #22c55e44;
-    }
-    .meta { font-size: 11px; color: #cbd5e1; margin-top: 5px; display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
-    .ticks { color: #94a3b8; font-weight: 700; }
-    .ticks.delivered { color: #e2e8f0; }
-    .ticks.read { color: #38bdf8; }
-    .badge { font-size: 12px; padding: 4px 9px; border-radius: 999px; background: #080d19; color: var(--muted); border: 1px solid var(--border); }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
-      border-radius: 999px; background: #080d19; border: 1px solid var(--border); font-size: 12px;
-    }
-    .chip button { padding: 0 4px; background: transparent; color: #f87171; font-size: 13px; flex: 0 0 auto; }
+
+    .msg.me { align-self: flex-start; background: var(--accent); color: #fff; }
+    .msg.them { align-self: flex-end; background: var(--card-2); border: 1px solid var(--border); }
+
     .toast {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      background: #080d19; border: 1px solid var(--border); color: #fff;
-      padding: 10px 16px; border-radius: 12px; font-size: 13px; z-index: 90; display: none;
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
     }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.8);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
-    }
-    .modal-backdrop.show { display: flex; }
-    .mini-controls { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
-    .mini-btn { padding: 3px 7px; font-size: 10px; border-radius: 7px; background: #080d19; color: #cbd5e1; border: 1px solid #334155; }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
-
-  <!-- 1. الترحيب -->
-  <section id="s-welcome" class="screen">
-    <div class="card" style="text-align:center; margin-top:28px;">
-      <div id="welcome-avatar" style="margin:0 auto 14px; width:72px; height:72px;"></div>
-      <h1 data-i18n="appName">Tawasol</h1>
-      <p data-i18n="welcomeSub">شات خفيف وسريع.</p>
-      <div class="row">
-        <button class="btn-primary" onclick="go('s-phone')" data-i18n="loginBtn">تسجيل الدخول</button>
-      </div>
+  <div class="app">
+    <!-- شاشة التسجيل الأولي -->
+    <div id="setup-screen" class="card stack" style="display:none;">
+      <h3>تسجيل حساب جديد في تواصل</h3>
+      <input id="setup-name" placeholder="الاسم الكامل" autocomplete="name" />
+      <input id="setup-username" placeholder="اليوزر نيم (مثال: @abdelrahman)" autocomplete="username" />
+      <input id="setup-phone" type="tel" inputmode="numeric" placeholder="رقم الهاتف المسجّل" autocomplete="tel" />
+      <label style="font-size:12px;color:var(--muted);">صورة الملف الشخصي (اختياري)</label>
+      <input id="setup-avatar" type="file" accept="image/*" />
+      <button class="btn-primary" onclick="finishSetup()">حفظ ودخول التطبيق</button>
     </div>
-  </section>
 
-  <!-- 2. الرقم -->
-  <section id="s-phone" class="screen">
-    <div class="card">
-      <h2 data-i18n="phoneTitle">رقم الهاتف</h2>
-      <p data-i18n="phoneHint">أدخل رقماً من 4 إلى 11 أرقام.</p>
-      <input id="phone-input" type="tel" inputmode="numeric" maxlength="11" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" />
-      <div id="phone-err" class="error"></div>
-      <div class="row">
-        <button class="btn-secondary" onclick="go('s-welcome')" data-i18n="back">رجوع</button>
-        <button class="btn-primary" onclick="submitPhone()" data-i18n="next">التالي</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 3. اليوزر نيم -->
-  <section id="s-username" class="screen">
-    <div class="card">
-      <h2 data-i18n="userTitle">اسم المستخدم</h2>
-      <p data-i18n="userHint">يُستخدم للبحث عنك أو إضافتك في الجروبات.</p>
-      <input id="user-input" type="text" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" />
-      <div id="user-err" class="error"></div>
-      <div class="row">
-        <button class="btn-secondary" onclick="go('s-phone')" data-i18n="back">رجوع</button>
-        <button class="btn-primary" onclick="submitUsername()" data-i18n="next">التالي</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. الاسم -->
-  <section id="s-name" class="screen">
-    <div class="card">
-      <h2 data-i18n="nameTitle">الاسم</h2>
-      <p data-i18n="nameHint">الاسم الذي سيظهر للآخرين.</p>
-      <input id="name-input" type="text" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" />
-      <div id="name-err" class="error"></div>
-      <div class="row">
-        <button class="btn-secondary" onclick="go('s-username')" data-i18n="back">رجوع</button>
-        <button class="btn-primary" onclick="submitName()" data-i18n="next">التالي</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. صورة البروفايل -->
-  <section id="s-avatar" class="screen">
-    <div class="card">
-      <h2 data-i18n="avatarTitle">صورة الحساب</h2>
-      <p data-i18n="avatarHint">اختر صورة جاهزة أو من المعرض.</p>
-      <div style="display:flex; align-items:center; gap:12px; margin:12px 0;">
-        <div id="avatar-live"></div>
-        <button class="btn-ghost" type="button" onclick="openGallery()" data-i18n="galleryBtn">المعرض</button>
-        <input id="gallery-input" type="file" accept="image/*" style="display:none;" onchange="onGalleryPicked(event)" />
-      </div>
-      <div id="avatars-grid" class="avatars-grid"></div>
-      <div class="row">
-        <button class="btn-secondary" onclick="go('s-name')" data-i18n="back">رجوع</button>
-        <button class="btn-primary" onclick="go('s-bio')" data-i18n="next">التالي</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 6. السيرة الذاتية -->
-  <section id="s-bio" class="screen">
-    <div class="card">
-      <h2 data-i18n="bioTitle">نبذة تعريفية</h2>
-      <textarea id="bio-input" rows="4" autocomplete="off" spellcheck="false"></textarea>
-      <div class="row">
-        <button class="btn-secondary" onclick="go('s-avatar')" data-i18n="back">رجوع</button>
-        <button class="btn-primary" onclick="finishSetup()" data-i18n="finishBtn">حفظ وفتح</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 7. التطبيق الرئيسي -->
-  <section id="s-app" class="screen">
-    <div class="card topbar">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <div id="me-avatar"></div>
-        <div>
-          <strong id="me-name">مستخدم</strong>
-          <div style="font-size:12px; color:var(--muted);">
-            <span id="me-user">@user</span> · <span id="net-badge">متصل</span>
+    <!-- واجهة التطبيق الرئيسية -->
+    <div id="main-screen" class="stack" style="display:none;">
+      <div class="card header-card">
+        <button class="btn-ghost" onclick="switchTab('members')">بحث / اتصال</button>
+        <div class="profile-meta">
+          <div id="my-avatar-box" class="avatar"></div>
+          <div class="profile-text">
+            <div id="my-name" class="profile-name"></div>
+            <div class="profile-sub">
+              <span class="dot online"></span>
+              <span id="my-handle"></span>
+            </div>
           </div>
         </div>
       </div>
-      <button class="btn-ghost" style="flex:0 0 auto; padding:8px 10px; font-size:12px;" onclick="toggleNet()">الاتصال</button>
-    </div>
 
-    <div class="tabs">
-      <button class="tab active" data-tab="chats" onclick="switchTab('chats')">الدردشات</button>
-      <button class="tab" data-tab="groups" onclick="switchTab('groups')">الجروبات</button>
-      <button class="tab" data-tab="members" onclick="switchTab('members')">الأعضاء</button>
-      <button class="tab" data-tab="settings" onclick="switchTab('settings')">الإعدادات</button>
-    </div>
+      <div class="tabs">
+        <button class="tab-btn" data-tab="chats" onclick="switchTab('chats')">الدردشات</button>
+        <button class="tab-btn" data-tab="groups" onclick="switchTab('groups')">الجروبات</button>
+        <button class="tab-btn active" data-tab="members" onclick="switchTab('members')">الأعضاء</button>
+        <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">الإعدادات</button>
+      </div>
 
-    <div id="tab-chats" class="card" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <!-- تبويب الدردشات -->
+      <div id="tab-chats" class="card stack" style="display:none;">
+        <h3>الدردشات</h3>
+        <div id="chats-list" class="stack"></div>
+      </div>
 
-    <div id="tab-groups" class="card" style="display:none; flex-direction:column; gap:10px;">
-      <h3>جروب جديد</h3>
-      <input id="group-name" autocomplete="off" placeholder="اسم الجروب" />
-      <div style="margin-top:4px;">
-        <strong>إضافة أعضاء الجروب</strong>
-        <input id="group-member-input" autocomplete="off" placeholder="اكتب الرقم أو اليوزر نيم" oninput="toggleAddGroupMemberBtn()" />
-        <div id="add-member-btn-wrap" class="row" style="display:none; margin-top:8px;">
-          <button type="button" class="btn-secondary" onclick="addDraftGroupMember()">إضافة عضو</button>
+      <!-- تبويب الجروبات -->
+      <div id="tab-groups" class="card stack" style="display:none;">
+        <h3>إنشاء جروب</h3>
+        <div class="row">
+          <input id="new-group-name" placeholder="اسم الجروب" />
+          <button class="btn-ghost" onclick="createGroup()">إنشاء</button>
         </div>
-        <div id="draft-group-members" class="chips"></div>
+        <div id="groups-list" class="stack"></div>
       </div>
-      <button class="btn-primary" onclick="createGroup()">إنشاء</button>
-      <div id="groups-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-    </div>
 
-    <div id="tab-members" class="card" style="display:none; flex-direction:column; gap:8px;">
-      <h3>إضافة عضو</h3>
-      <input id="new-member-name" autocomplete="off" placeholder="الاسم" />
-      <input id="new-member-user" autocomplete="off" placeholder="اليوزر نيم" />
-      <input id="new-member-phone" type="tel" autocomplete="off" placeholder="الرقم" />
-      <button class="btn-primary" onclick="addMember()">إضافة</button>
-      <div id="members-list" style="display:flex; flex-direction:column; gap:8px; margin-top:6px;"></div>
-    </div>
+      <!-- تبويب الأعضاء -->
+      <div id="tab-members" class="card stack">
+        <h3>البحث عن عضو بالرقم</h3>
+        <input
+          id="member-search-phone"
+          type="tel"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="ابحث برقم الهاتف المسجّل..."
+          oninput="renderMembersTab()"
+        />
 
-    <div id="tab-settings" class="card" style="display:none; flex-direction:column; gap:10px;">
-      <h3>اللغة</h3>
-      <select id="lang-select" onchange="changeLang(this.value)">
-        <option value="ar">العربية</option>
-        <option value="en">English</option>
-        <option value="fr">Français</option>
-        <option value="es">Español</option>
-        <option value="de">Deutsch</option>
-        <option value="tr">Türkçe</option>
-      </select>
-      <div class="badge" id="notif-status-badge">الإشعارات: بانتظار الإذن</div>
-      <button class="btn-secondary" onclick="requestNotificationPermission(true)">طلب إذن الإشعارات</button>
-      <button class="btn-ghost" onclick="editAccount()">تعديل الحساب</button>
-      <button class="btn-danger" onclick="resetLocalData()">تسجيل خروج ومسح البيانات</button>
-    </div>
-  </section>
+        <div class="row" style="justify-content:space-between; flex-wrap:wrap;">
+          <div class="badge" id="cloud-status-badge">جاري الاتصال بالسحابة...</div>
+          <button class="btn-ghost" style="padding:6px 10px;font-size:12px;" onclick="syncDirectoryWithCloud(true)">تحديث الآن</button>
+        </div>
 
-  <!-- 8. شاشة المحادثة -->
-  <section id="s-chat" class="screen">
-    <div class="card topbar">
-      <button class="btn-secondary" style="flex:0 0 auto; padding:8px 14px;" onclick="go('s-app')">←</button>
-      <div style="flex:1;">
-        <strong id="chat-title">محادثة</strong>
-        <div id="chat-status" style="font-size:12px; color:var(--muted);"></div>
+        <div id="members-list" class="stack"></div>
+
+        <hr style="width:100%;border:0;border-top:1px solid var(--border);margin:6px 0;" />
+
+        <h3>إضافة عضو يدوياً</h3>
+        <input id="new-member-name" autocomplete="off" placeholder="الاسم" />
+        <input id="new-member-user" autocomplete="off" placeholder="اليوزر نيم" />
+        <input id="new-member-phone" type="tel" autocomplete="off" placeholder="الرقم" />
+        <button class="btn-primary" onclick="addMember()">إضافة</button>
       </div>
-      <button class="btn-ghost" style="flex:0 0 auto; padding:6px 10px; font-size:12px;" onclick="cycleRecipientState()">الحالة</button>
-    </div>
-    <div id="chat-box" class="chat-box"></div>
-    <div class="row" style="margin-top:0;">
-      <input id="msg-input" style="margin-top:0;" autocomplete="off" placeholder="اكتب رسالة..." onkeydown="if(event.key==='Enter') sendMsg()" />
-      <button class="btn-primary" style="flex:0 0 auto;" onclick="sendMsg()">إرسال</button>
-    </div>
-  </section>
 
-  <!-- تأكيد الخروج (ضغطتين ورا بعض) -->
-  <div id="exit-modal" class="modal-backdrop">
-    <div class="card" style="max-width:340px; width:100%; text-align:center;">
-      <h3>هل أنت متأكد من أنك تريد الخروج؟</h3>
-      <div class="row">
-        <button class="btn-secondary" onclick="closeExitModal()">لا</button>
-        <button class="btn-danger" onclick="confirmExitApp()">نعم</button>
+      <!-- تبويب الإعدادات -->
+      <div id="tab-settings" class="card stack" style="display:none;">
+        <h3>إعدادات الحساب</h3>
+        <input id="edit-name" placeholder="الاسم" />
+        <input id="edit-username" placeholder="اليوزر نيم" />
+        <input id="edit-phone" type="tel" placeholder="رقم الهاتف" />
+        <button class="btn-primary" onclick="saveProfileEdits()">حفظ التعديلات</button>
+        <button class="btn-danger" onclick="resetAccount()">تسجيل خروج / مسح البيانات المحلية</button>
       </div>
-    </div>
-  </div>
 
-  <!-- طلب إذن الإشعارات داخل التطبيق عند عدم توفر Web Notification -->
-  <div id="notif-modal" class="modal-backdrop">
-    <div class="card" style="max-width:340px; width:100%; text-align:center;">
-      <h3>السماح بالإشعارات</h3>
-      <p style="margin-top:6px;">هل تسمح لتطبيق Tawasol بإرسال إشعارات الرسائل؟</p>
-      <div class="row">
-        <button class="btn-secondary" onclick="setAppNotifPermission(false)">عدم السماح</button>
-        <button class="btn-primary" onclick="setAppNotifPermission(true)">سماح</button>
+      <!-- نافذة المحادثة -->
+      <div id="chat-modal" class="card stack" style="display:none;">
+        <div class="row" style="justify-content:space-between;">
+          <strong id="chat-title">محادثة</strong>
+          <button class="btn-ghost" style="padding:6px 10px;font-size:12px;" onclick="closeChat()">إغلاق</button>
+        </div>
+        <div id="chat-messages" class="chat-box"></div>
+        <div class="row">
+          <input id="chat-input" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter') sendMsg()" />
+          <button class="btn-ghost" onclick="sendMsg()">إرسال</button>
+        </div>
       </div>
     </div>
   </div>
@@ -290,563 +325,439 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "tawasol_state_v5";
-    const DB_NAME = "tawasol_db";
-    const STORE_NAME = "kv";
-
-    const I18N = {
-      ar: { appName: "Tawasol", welcomeSub: "شات خفيف وسريع.", loginBtn: "تسجيل الدخول", next: "التالي", back: "رجوع", finishBtn: "حفظ وفتح", galleryBtn: "المعرض" },
-      en: { appName: "Tawasol", welcomeSub: "Fast lightweight chat.", loginBtn: "Sign in", next: "Next", back: "Back", finishBtn: "Save & open", galleryBtn: "Gallery" },
-      fr: { appName: "Tawasol", welcomeSub: "Chat léger et rapide.", loginBtn: "Connexion", next: "Suivant", back: "Retour", finishBtn: "Enregistrer", galleryBtn: "Galerie" },
-      es: { appName: "Tawasol", welcomeSub: "Chat rápido y ligero.", loginBtn: "Iniciar sesión", next: "Siguiente", back: "Atrás", finishBtn: "Guardar", galleryBtn: "Galería" },
-      de: { appName: "Tawasol", welcomeSub: "Schneller Chat.", loginBtn: "Anmelden", next: "Weiter", back: "Zurück", finishBtn: "Speichern", galleryBtn: "Galerie" },
-      tr: { appName: "Tawasol", welcomeSub: "Hızlı sohbet.", loginBtn: "Giriş yap", next: "İleri", back: "Geri", finishBtn: "Kaydet", galleryBtn: "Galeri" }
+    const CLOUD_CONFIG = {
+      enabled: true,
+      url: "https://ubyutqzzghlcsolevxye.supabase.co",
+      anonKey: "sb_publishable_M_-h_9-YyFSm8vcb2O0rzA_Mw34frl4"
     };
 
-    const defaultState = {
-      lang: "ar",
-      setupCompleted: false,
-      notifAsked: false,
-      notifEnabled: false,
-      profile: { phone: "", username: "", name: "", bio: "", avatar: "" },
-      senderOnline: true,
+    const STORAGE_KEY = "tawasol_state_v1";
+    const DB_NAME = "tawasol_db";
+    const DB_STORE = "kv";
+
+    let state = {
+      profile: null,
+      activeTab: "members",
       activeChatId: null,
+      directory: [],
       members: [],
       groups: [],
       messages: {}
     };
 
-    let state = Object.assign({}, defaultState);
-    let draftGroupMembers = [];
-    let currentScreen = "s-welcome";
     let lastBackPress = 0;
 
-    function openDb() {
-      return new Promise((resolve) => {
+    function normalizePhone(p) {
+      return String(p || "").replace(/\D+/g, "");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
         if (!("indexedDB" in window)) return resolve(null);
         const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+        req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
         req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
+        req.onerror = () => reject(req.error);
       });
     }
 
-    async function loadPersistentState() {
-      let raw = null;
-      try { raw = localStorage.getItem(STORAGE_KEY); } catch (_) {}
-      if (!raw) {
-        const db = await openDb();
-        if (db) {
-          raw = await new Promise((resolve) => {
-            const tx = db.transaction(STORE_NAME, "readonly");
-            const r = tx.objectStore(STORE_NAME).get(STORAGE_KEY);
-            r.onsuccess = () => resolve(r.result || null);
-            r.onerror = () => resolve(null);
+    async function saveToIDB(data) {
+      try {
+        const db = await openIDB();
+        if (!db) return;
+        const tx = db.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).put(data, STORAGE_KEY);
+      } catch (_) {}
+    }
+
+    async function loadFromIDB() {
+      try {
+        const db = await openIDB();
+        if (!db) return null;
+        return await new Promise((resolve) => {
+          const tx = db.transaction(DB_STORE, "readonly");
+          const req = tx.objectStore(DB_STORE).get(STORAGE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+      saveToIDB(state);
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve("");
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function finishSetup() {
+      const name = document.getElementById("setup-name").value.trim();
+      const usernameRaw = document.getElementById("setup-username").value.trim();
+      const phone = normalizePhone(document.getElementById("setup-phone").value);
+      const avatarFile = document.getElementById("setup-avatar").files[0];
+
+      if (!name || !phone) {
+        return showToast("اكتب الاسم ورقم الهاتف على الأقل");
+      }
+
+      const username = usernameRaw
+        ? (usernameRaw.startsWith("@") ? usernameRaw : "@" + usernameRaw)
+        : "@user";
+      const avatar = await fileToDataUrl(avatarFile);
+
+      state.profile = { name, username, phone, avatar };
+      save();
+
+      registerCurrentUserInDirectory();
+      await syncDirectoryWithCloud(true);
+      renderApp();
+    }
+
+    function registerCurrentUserInDirectory() {
+      if (!state.profile) return;
+      const phone = normalizePhone(state.profile.phone);
+      if (!phone) return;
+      state.directory = state.directory || [];
+      const existing = state.directory.find(u => normalizePhone(u.phone) === phone);
+      const entry = {
+        id: "user_" + phone,
+        name: state.profile.name,
+        username: state.profile.username || "@user",
+        phone,
+        avatar: state.profile.avatar || "",
+        registered: true,
+        hasNet: true,
+        appOpen: true,
+        lastSeen: Date.now()
+      };
+      if (existing) Object.assign(existing, entry);
+      else state.directory.unshift(entry);
+      save();
+    }
+
+    async function syncDirectoryWithCloud(notify = false) {
+      if (!CLOUD_CONFIG.enabled || !CLOUD_CONFIG.url || !CLOUD_CONFIG.anonKey) return;
+
+      const headers = {
+        "apikey": CLOUD_CONFIG.anonKey,
+        "Authorization": "Bearer " + CLOUD_CONFIG.anonKey,
+        "Content-Type": "application/json",
+        "Prefer": "resolution=merge-duplicates"
+      };
+
+      try {
+        if (state.profile && state.profile.phone && state.profile.name) {
+          await fetch(`${CLOUD_CONFIG.url}/rest/v1/tawasol_users?on_conflict=phone`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              phone: normalizePhone(state.profile.phone),
+              name: state.profile.name,
+              username: state.profile.username || "@user",
+              avatar: "",
+              last_seen: new Date().toISOString()
+            })
           });
         }
-      }
-      if (raw) {
-        try {
-          const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-          state = Object.assign({}, defaultState, parsed);
-          state.profile = Object.assign({}, defaultState.profile, parsed.profile || {});
-        } catch (_) {}
-      }
-    }
 
-    async function save() {
-      const payload = JSON.stringify(state);
-      try { localStorage.setItem(STORAGE_KEY, payload); } catch (_) {}
-      const db = await openDb();
-      if (db) {
-        try {
-          const tx = db.transaction(STORE_NAME, "readwrite");
-          tx.objectStore(STORE_NAME).put(payload, STORAGE_KEY);
-        } catch (_) {}
-      }
-    }
+        const res = await fetch(`${CLOUD_CONFIG.url}/rest/v1/tawasol_users?select=*&order=last_seen.desc`, {
+          headers: {
+            "apikey": CLOUD_CONFIG.anonKey,
+            "Authorization": "Bearer " + CLOUD_CONFIG.anonKey
+          }
+        });
 
-    function showToast(text) {
-      const el = document.getElementById("toast");
-      el.textContent = text;
-      el.style.display = "block";
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 1800);
-    }
+        if (!res.ok) {
+          if (notify) showToast("تعذر مزامنة السحابة (" + res.status + ")");
+          return;
+        }
 
-    function makeAvatarSvg(i) {
-      const hues = [142, 199, 262, 34, 340, 173, 220, 12];
-      const h = hues[i % hues.length];
-      const eyeY = 30 + (i % 3) * 2;
-      const mouth = i % 2 === 0 ? "M22 44 Q32 52 42 44" : "M24 46 L40 46";
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="hsl(${h} 55% 24%)"/><circle cx="32" cy="34" r="18" fill="hsl(${h} 65% 78%)"/><circle cx="25" cy="${eyeY}" r="3" fill="#0f172a"/><circle cx="39" cy="${eyeY}" r="3" fill="#0f172a"/><path d="${mouth}" stroke="#0f172a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
-      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
+        const rows = await res.json();
+        const myPhone = normalizePhone(state.profile?.phone);
 
-    function renderAvatarInto(el, src) {
-      const val = src || makeAvatarSvg(0);
-      el.innerHTML = `<img class="avatar-preview" src="${val}" alt="avatar" />`;
-    }
+        state.directory = rows
+          .filter(r => normalizePhone(r.phone) && normalizePhone(r.phone) !== myPhone)
+          .map(r => ({
+            id: "cloud_" + normalizePhone(r.phone),
+            name: r.name,
+            username: r.username || "@user",
+            phone: normalizePhone(r.phone),
+            avatar: r.avatar || "",
+            registered: true,
+            hasNet: true,
+            appOpen: true,
+            lastSeen: r.last_seen
+          }));
 
-    function build60Avatars() {
-      const grid = document.getElementById("avatars-grid");
-      grid.innerHTML = "";
-      for (let i = 0; i < 60; i++) {
-        const src = makeAvatarSvg(i);
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "avatar-btn" + (state.profile.avatar === src ? " selected" : "");
-        btn.innerHTML = `<img src="${src}" style="width:100%;border-radius:50%;display:block;" />`;
-        btn.onclick = () => {
-          state.profile.avatar = src;
-          save();
-          renderAvatarInto(document.getElementById("avatar-live"), src);
-          build60Avatars();
-        };
-        grid.appendChild(btn);
-      }
-      if (!state.profile.avatar) state.profile.avatar = makeAvatarSvg(0);
-      renderAvatarInto(document.getElementById("avatar-live"), state.profile.avatar);
-      renderAvatarInto(document.getElementById("welcome-avatar"), state.profile.avatar);
-    }
-
-    function openGallery() { document.getElementById("gallery-input").click(); }
-
-    function onGalleryPicked(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.profile.avatar = reader.result;
         save();
-        renderAvatarInto(document.getElementById("avatar-live"), reader.result);
-        build60Avatars();
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function go(id) {
-      currentScreen = id;
-      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-      document.getElementById(id).classList.add("active");
-      if (id === "s-phone") document.getElementById("phone-input").value = state.profile.phone || "";
-      if (id === "s-username") document.getElementById("user-input").value = (state.profile.username || "").replace(/^@/, "");
-      if (id === "s-name") document.getElementById("name-input").value = state.profile.name || "";
-      if (id === "s-bio") document.getElementById("bio-input").value = state.profile.bio || "";
-      if (id === "s-app") renderApp();
-      if (id === "s-chat") renderChat();
-    }
-
-    function submitPhone() {
-      const v = document.getElementById("phone-input").value.trim();
-      if (!/^\d{4,11}$/.test(v)) {
-        document.getElementById("phone-err").textContent = "الرقم من 4 إلى 11 أرقام.";
-        return;
+        renderMembersTab();
+        if (notify) showToast("تم تحديث قائمة الأعضاء");
+      } catch (_) {
+        if (notify) showToast("تحقق من الاتصال بالإنترنت");
       }
-      document.getElementById("phone-err").textContent = "";
-      state.profile.phone = v;
-      save();
-      go("s-username");
     }
-
-    function submitUsername() {
-      const v = document.getElementById("user-input").value.trim();
-      if (v.length < 2) {
-        document.getElementById("user-err").textContent = "أدخل اسم مستخدم مناسب.";
-        return;
-      }
-      document.getElementById("user-err").textContent = "";
-      state.profile.username = v.startsWith("@") ? v : "@" + v;
-      save();
-      go("s-name");
-    }
-
-    function submitName() {
-      const v = document.getElementById("name-input").value.trim();
-      if (!v) {
-        document.getElementById("name-err").textContent = "أدخل الاسم.";
-        return;
-      }
-      document.getElementById("name-err").textContent = "";
-      state.profile.name = v;
-      save();
-      go("s-avatar");
-    }
-
-    function finishSetup() {
-      state.profile.bio = document.getElementById("bio-input").value.trim();
-      state.setupCompleted = true;
-      save();
-      go("s-app");
-    }
-
-    function editAccount() { go("s-phone"); }
 
     function switchTab(tab) {
-      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
-      ["chats", "groups", "members", "settings"].forEach(k => {
-        document.getElementById("tab-" + k).style.display = k === tab ? "flex" : "none";
-      });
-    }
-
-    function recipientLabel(m) {
-      if (!m.hasNet || !m.appOpen) return "بدون نت / مغلق";
-      if (!m.chatRead) return "متصل - لم يُفتح";
-      return "مفتوح ومقروء";
-    }
-
-    function renderApp() {
-      document.getElementById("me-name").textContent = state.profile.name || "مستخدم";
-      document.getElementById("me-user").textContent = state.profile.username || "@user";
-      renderAvatarInto(document.getElementById("me-avatar"), state.profile.avatar);
-      document.getElementById("net-badge").textContent = state.senderOnline ? "متصل" : "بدون نت";
-      document.getElementById("lang-select").value = state.lang;
-      updateNotificationBadge();
-      renderDraftGroupMembers();
-
-      const sorted = [...state.members].sort((a, b) => (b.lastMsgAt || 0) - (a.lastMsgAt || 0));
-      const chatsEl = document.getElementById("tab-chats");
-      chatsEl.innerHTML = sorted.map(m => `
-        <div class="item" onclick="openChat('${m.id}')">
-          <span class="dot ${(m.hasNet && m.appOpen) ? 'online' : 'offline'}"></span>
-          <div style="flex:1;">
-            <strong>${m.name}</strong>
-            <div style="font-size:12px;color:var(--muted);">${m.username} · ${m.phone}</div>
-          </div>
-          <span class="badge">${recipientLabel(m)}</span>
-        </div>
-      `).join("") || "<p>لا توجد دردشات بعد.</p>";
-
-      const membersEl = document.getElementById("members-list");
-      membersEl.innerHTML = state.members.map(m => `
-        <div class="item" onclick="openChat('${m.id}')">
-          <span class="dot ${(m.hasNet && m.appOpen) ? 'online' : 'offline'}"></span>
-          <div style="flex:1;"><strong>${m.name}</strong> <span style="color:var(--muted);">(${m.username})</span></div>
-          <button class="btn-ghost" style="flex:0 0 auto; padding:4px 8px; font-size:11px;" onclick="event.stopPropagation(); removeMember('${m.id}')">حذف</button>
-        </div>
-      `).join("") || "<p>لا يوجد أعضاء.</p>";
-
-      const groupsEl = document.getElementById("groups-list");
-      groupsEl.innerHTML = state.groups.map(g => `
-        <div class="item" onclick="openChat('${g.id}')">
-          <div><strong>👥 ${g.name}</strong><div style="font-size:12px;color:var(--muted);">${g.members.join(", ")}</div></div>
-        </div>
-      `).join("") || "<p>لا توجد جروبات.</p>";
-    }
-
-    function toggleAddGroupMemberBtn() {
-      const val = document.getElementById("group-member-input").value.trim();
-      document.getElementById("add-member-btn-wrap").style.display = val ? "flex" : "none";
-    }
-
-    function addDraftGroupMember() {
-      const input = document.getElementById("group-member-input");
-      const val = input.value.trim();
-      if (!val) return;
-      if (!draftGroupMembers.includes(val)) draftGroupMembers.push(val);
-      input.value = "";
-      toggleAddGroupMemberBtn();
-      renderDraftGroupMembers();
-    }
-
-    function removeDraftGroupMember(idx) {
-      draftGroupMembers.splice(idx, 1);
-      renderDraftGroupMembers();
-    }
-
-    function renderDraftGroupMembers() {
-      const wrap = document.getElementById("draft-group-members");
-      if (!wrap) return;
-      wrap.innerHTML = draftGroupMembers.map((m, i) => `
-        <span class="chip">${m}<button type="button" onclick="removeDraftGroupMember(${i})">×</button></span>
-      `).join("");
+      state.activeTab = tab;
+      save();
+      renderApp();
     }
 
     function addMember() {
       const name = document.getElementById("new-member-name").value.trim();
-      const rawUser = document.getElementById("new-member-user").value.trim();
-      const phone = document.getElementById("new-member-phone").value.trim();
-      if (!name) return;
-      state.members.push({
+      const userRaw = document.getElementById("new-member-user").value.trim();
+      const phone = normalizePhone(document.getElementById("new-member-phone").value);
+      if (!name || !phone) return showToast("أدخل الاسم والرقم");
+
+      const username = userRaw ? (userRaw.startsWith("@") ? userRaw : "@" + userRaw) : "@member";
+      state.members.unshift({
         id: "m_" + Date.now(),
         name,
-        username: rawUser ? (rawUser.startsWith("@") ? rawUser : "@" + rawUser) : "@member",
-        phone: phone || "-",
+        username,
+        phone,
+        registered: false,
         hasNet: false,
-        appOpen: false,
-        chatRead: false,
-        lastMsgAt: Date.now()
+        appOpen: false
       });
+
       document.getElementById("new-member-name").value = "";
       document.getElementById("new-member-user").value = "";
       document.getElementById("new-member-phone").value = "";
+
       save();
-      renderApp();
+      renderMembersTab();
+      showToast("تمت إضافة العضو");
     }
 
     function removeMember(id) {
       state.members = state.members.filter(m => m.id !== id);
-      delete state.messages[id];
       save();
-      renderApp();
+      renderMembersTab();
     }
 
     function createGroup() {
-      const name = document.getElementById("group-name").value.trim();
-      const pending = document.getElementById("group-member-input").value.trim();
-      if (pending && !draftGroupMembers.includes(pending)) draftGroupMembers.push(pending);
+      const name = document.getElementById("new-group-name").value.trim();
       if (!name) return;
-      const g = { id: "g_" + Date.now(), name, members: [...draftGroupMembers] };
-      state.groups.unshift(g);
-      state.messages[g.id] = [];
-      draftGroupMembers = [];
-      document.getElementById("group-name").value = "";
-      document.getElementById("group-member-input").value = "";
-      toggleAddGroupMemberBtn();
+      state.groups.unshift({ id: "g_" + Date.now(), name });
+      document.getElementById("new-group-name").value = "";
       save();
-      renderApp();
+      renderGroupsTab();
     }
 
     function openChat(id) {
       state.activeChatId = id;
-      save();
-      go("s-chat");
+      const pool = [...(state.directory || []), ...state.members, ...state.groups];
+      const target = pool.find(x => x.id === id);
+      document.getElementById("chat-title").textContent = target ? target.name : "محادثة";
+      document.getElementById("chat-modal").style.display = "flex";
+      renderMessages();
     }
 
-    function computeTicksForRecipient(m) {
-      if (!m) return "sent";
-      if (!m.hasNet || !m.appOpen) return "sent";
-      if (!m.chatRead) return "delivered";
-      return "read";
-    }
-
-    function tickHtml(status) {
-      if (status === "sent") return `<span class="ticks">✓</span>`;
-      if (status === "delivered") return `<span class="ticks delivered">✓✓</span>`;
-      return `<span class="ticks read">✓✓</span>`;
-    }
-
-    function renderChat() {
-      const id = state.activeChatId;
-      const m = state.members.find(x => x.id === id) || state.groups.find(x => x.id === id);
-      document.getElementById("chat-title").textContent = m ? m.name : "محادثة";
-      document.getElementById("chat-status").textContent = m && "hasNet" in m ? recipientLabel(m) : "جروب";
-
-      const list = state.messages[id] || [];
-      const box = document.getElementById("chat-box");
-      box.innerHTML = list.map(msg => {
-        const status = msg.status || (m && "hasNet" in m ? computeTicksForRecipient(m) : "sent");
-        return `
-          <div class="msg ${msg.me ? 'me' : ''}">
-            <div>${msg.text}</div>
-            <div class="meta"><span>${msg.time}</span>${msg.me ? tickHtml(status) : ''}</div>
-            ${msg.me ? `
-              <div class="mini-controls">
-                <button class="mini-btn" onclick="setMsgStatus('${msg.id}','sent')">✓</button>
-                <button class="mini-btn" onclick="setMsgStatus('${msg.id}','delivered')">✓✓</button>
-                <button class="mini-btn" onclick="setMsgStatus('${msg.id}','read')">✓✓ أزرق</button>
-              </div>
-            ` : ''}
-          </div>
-        `;
-      }).join("");
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function setMsgStatus(msgId, status) {
-      const id = state.activeChatId;
-      const list = state.messages[id] || [];
-      const target = list.find(x => x.id === msgId);
-      if (!target) return;
-      target.status = status;
-      const m = state.members.find(x => x.id === id);
-      if (m) {
-        if (status === "sent") { m.hasNet = false; m.appOpen = false; m.chatRead = false; }
-        if (status === "delivered") { m.hasNet = true; m.appOpen = true; m.chatRead = false; }
-        if (status === "read") { m.hasNet = true; m.appOpen = true; m.chatRead = true; }
-      }
-      save();
-      renderChat();
-    }
-
-    function cycleRecipientState() {
-      const id = state.activeChatId;
-      const m = state.members.find(x => x.id === id);
-      if (!m) return;
-      if (!m.hasNet || !m.appOpen) { m.hasNet = true; m.appOpen = true; m.chatRead = false; }
-      else if (!m.chatRead) { m.chatRead = true; }
-      else { m.hasNet = false; m.appOpen = false; m.chatRead = false; }
-      const st = computeTicksForRecipient(m);
-      (state.messages[id] || []).forEach(msg => { if (msg.me) msg.status = st; });
-      save();
-      renderChat();
+    function closeChat() {
+      state.activeChatId = null;
+      document.getElementById("chat-modal").style.display = "none";
     }
 
     function sendMsg() {
-      const input = document.getElementById("msg-input");
+      const input = document.getElementById("chat-input");
       const text = input.value.trim();
-      if (!text) return;
-      const id = state.activeChatId;
-      if (!state.messages[id]) state.messages[id] = [];
-      const m = state.members.find(x => x.id === id);
-      const initialStatus = state.senderOnline ? computeTicksForRecipient(m) : "sent";
-      state.messages[id].push({
-        id: String(Date.now()),
+      if (!text || !state.activeChatId) return;
+
+      state.messages[state.activeChatId] = state.messages[state.activeChatId] || [];
+      state.messages[state.activeChatId].push({
+        sender: "me",
         text,
-        me: true,
-        status: initialStatus,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        at: Date.now()
       });
-      if (m) m.lastMsgAt = Date.now();
       input.value = "";
       save();
-      renderChat();
+      renderMessages();
+      renderChatsTab();
     }
 
-    function toggleNet() {
-      state.senderOnline = !state.senderOnline;
+    function renderMessages() {
+      const box = document.getElementById("chat-messages");
+      const list = state.messages[state.activeChatId] || [];
+      box.innerHTML = list.map(m => `
+        <div class="msg ${m.sender === "me" ? "me" : "them"}">${escapeHtml(m.text)}</div>
+      `).join("") || `<div style="color:var(--muted);font-size:13px;text-align:center;">لا توجد رسائل بعد</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function saveProfileEdits() {
+      if (!state.profile) return;
+      const name = document.getElementById("edit-name").value.trim();
+      const usernameRaw = document.getElementById("edit-username").value.trim();
+      const phone = normalizePhone(document.getElementById("edit-phone").value);
+      if (!name || !phone) return showToast("الاسم والرقم مطلوبان");
+
+      state.profile.name = name;
+      state.profile.username = usernameRaw ? (usernameRaw.startsWith("@") ? usernameRaw : "@" + usernameRaw) : "@user";
+      state.profile.phone = phone;
       save();
+      registerCurrentUserInDirectory();
+      syncDirectoryWithCloud(true);
       renderApp();
     }
 
-    async function resetLocalData() {
-      if (!confirm("هل تريد تسجيل الخروج ومسح البيانات؟")) return;
-      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-      const db = await openDb();
-      if (db) {
-        try {
-          const tx = db.transaction(STORE_NAME, "readwrite");
-          tx.objectStore(STORE_NAME).delete(STORAGE_KEY);
-        } catch (_) {}
-      }
-      location.reload();
+    function resetAccount() {
+      localStorage.removeItem(STORAGE_KEY);
+      state.profile = null;
+      renderApp();
     }
 
-    function changeLang(code) {
-      state.lang = code;
-      document.documentElement.lang = code;
-      document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
-      const dict = I18N[code] || I18N.ar;
-      document.querySelectorAll("[data-i18n]").forEach(el => {
-        const k = el.dataset.i18n;
-        if (dict[k]) el.textContent = dict[k];
-      });
-      save();
-    }
-
-    function getCapacitorLocalNotifications() {
-      return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
-    }
-
-    function updateNotificationBadge() {
-      const badge = document.getElementById("notif-status-badge");
-      if (!badge) return;
-      if ("Notification" in window) {
-        const map = { granted: "مفعّلة", denied: "مرفوضة", default: "بانتظار الإذن" };
-        badge.textContent = "الإشعارات: " + (map[Notification.permission] || Notification.permission);
-        return;
-      }
-      badge.textContent = "الإشعارات: " + (state.notifEnabled ? "مفعّلة (داخل التطبيق)" : "غير مفعّلة");
-    }
-
-    function setAppNotifPermission(allow) {
-      state.notifAsked = true;
-      state.notifEnabled = allow;
-      document.getElementById("notif-modal").classList.remove("show");
-      save();
-      updateNotificationBadge();
-      showToast(allow ? "تم السماح بالإشعارات" : "تم رفض الإشعارات");
-    }
-
-    async function requestNotificationPermission(showFeedback = false) {
-      const capNotif = getCapacitorLocalNotifications();
-      if (capNotif && typeof capNotif.requestPermissions === "function") {
-        try {
-          const res = await capNotif.requestPermissions();
-          state.notifAsked = true;
-          state.notifEnabled = res.display === "granted";
-          save();
-          updateNotificationBadge();
-          if (showFeedback) showToast(state.notifEnabled ? "تم السماح بالإشعارات" : "لم يتم السماح بالإشعارات");
-          return;
-        } catch (_) {}
+    function renderMembersTab() {
+      const q = normalizePhone(document.getElementById("member-search-phone")?.value || "");
+      const badge = document.getElementById("cloud-status-badge");
+      if (badge) {
+        badge.textContent = CLOUD_CONFIG.enabled
+          ? "متصل بالسحابة (Supabase)"
+          : "الوضع الحالي: محلي";
       }
 
-      if ("Notification" in window) {
-        if (Notification.permission === "default") {
-          try {
-            const res = await Notification.requestPermission();
-            state.notifAsked = true;
-            state.notifEnabled = res === "granted";
-            save();
-            if (showFeedback) showToast(res === "granted" ? "تم السماح بالإشعارات" : "لم يتم السماح بالإشعارات");
-          } catch (_) {}
-        } else if (showFeedback) {
-          showToast("حالة الإشعارات: " + Notification.permission);
-        }
-        updateNotificationBadge();
+      const pool = [...(state.directory || []), ...(state.members || [])];
+      const filtered = q ? pool.filter(m => normalizePhone(m.phone).includes(q)) : pool;
+
+      const listEl = document.getElementById("members-list");
+      if (!listEl) return;
+
+      listEl.innerHTML = filtered.map(m => `
+        <div class="item" onclick="openChat('${m.id}')">
+          <span class="dot ${m.registered ? "online" : "offline"}"></span>
+          <div style="flex:1;min-width:0;">
+            <strong>${escapeHtml(m.name)}</strong>
+            <span style="color:var(--muted);font-size:12px;">(${escapeHtml(m.username || "@user")})</span>
+            <div style="font-size:12px;color:var(--muted);">الرقم: ${escapeHtml(m.phone || "-")} ${m.registered ? "· مسجّل" : ""}</div>
+          </div>
+          ${!m.registered ? `<button class="btn-ghost" style="padding:5px 9px;font-size:11px;" onclick="event.stopPropagation(); removeMember('${m.id}')">حذف</button>` : ""}
+        </div>
+      `).join("") || `<div style="color:var(--muted);font-size:13px;">لا يوجد أعضاء مطابقون.</div>`;
+    }
+
+    function renderChatsTab() {
+      const el = document.getElementById("chats-list");
+      const ids = Object.keys(state.messages || {});
+      const pool = [...(state.directory || []), ...(state.members || []), ...(state.groups || [])];
+
+      el.innerHTML = ids.map(id => {
+        const target = pool.find(x => x.id === id);
+        const last = state.messages[id]?.slice(-1)[0];
+        return `
+          <div class="item" onclick="openChat('${id}')">
+            <div style="flex:1;">
+              <strong>${escapeHtml(target?.name || id)}</strong>
+              <div style="font-size:12px;color:var(--muted);">${escapeHtml(last?.text || "")}</div>
+            </div>
+          </div>
+        `;
+      }).join("") || `<div style="color:var(--muted);font-size:13px;">لا توجد محادثات بعد.</div>`;
+    }
+
+    function renderGroupsTab() {
+      const el = document.getElementById("groups-list");
+      el.innerHTML = (state.groups || []).map(g => `
+        <div class="item" onclick="openChat('${g.id}')">
+          <strong>${escapeHtml(g.name)}</strong>
+        </div>
+      `).join("") || `<div style="color:var(--muted);font-size:13px;">لا توجد جروبات بعد.</div>`;
+    }
+
+    function renderApp() {
+      const setupEl = document.getElementById("setup-screen");
+      const mainEl = document.getElementById("main-screen");
+
+      if (!state.profile) {
+        setupEl.style.display = "flex";
+        mainEl.style.display = "none";
         return;
       }
 
-      if (showFeedback || !state.notifAsked) {
-        document.getElementById("notif-modal").classList.add("show");
-      }
-      updateNotificationBadge();
-    }
+      setupEl.style.display = "none";
+      mainEl.style.display = "flex";
 
-    function openExitModal() { document.getElementById("exit-modal").classList.add("show"); }
-    function closeExitModal() { document.getElementById("exit-modal").classList.remove("show"); }
-    function confirmExitApp() {
-      closeExitModal();
-      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-        window.Capacitor.Plugins.App.exitApp();
+      document.getElementById("my-name").textContent = state.profile.name;
+      document.getElementById("my-handle").textContent = `${state.profile.username} · متصل`;
+
+      const avatarBox = document.getElementById("my-avatar-box");
+      if (state.profile.avatar) {
+        avatarBox.innerHTML = `<img src="${state.profile.avatar}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" />`;
       } else {
-        window.close();
-        showToast("اضغط زر الرئيسية للخروج");
+        avatarBox.textContent = (state.profile.name || "ت")[0];
       }
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+      });
+
+      ["chats", "groups", "members", "settings"].forEach(t => {
+        document.getElementById("tab-" + t).style.display = state.activeTab === t ? "flex" : "none";
+      });
+
+      if (state.activeTab === "settings") {
+        document.getElementById("edit-name").value = state.profile.name || "";
+        document.getElementById("edit-username").value = state.profile.username || "";
+        document.getElementById("edit-phone").value = state.profile.phone || "";
+      }
+
+      renderMembersTab();
+      renderChatsTab();
+      renderGroupsTab();
     }
 
-    function handleAndroidBack() {
-      if (document.getElementById("notif-modal").classList.contains("show")) {
-        setAppNotifPermission(false);
-        return;
-      }
-      if (document.getElementById("exit-modal").classList.contains("show")) {
-        closeExitModal();
-        return;
-      }
-      if (currentScreen === "s-chat") {
-        go("s-app");
-        return;
-      }
+    // الرجوع مرتين للخروج
+    window.addEventListener("popstate", () => {
       const now = Date.now();
-      if (now - lastBackPress < 2000) {
-        lastBackPress = 0;
-        openExitModal();
+      if (now - lastBackPress < 1800) {
+        window.close();
       } else {
         lastBackPress = now;
-        showToast("اضغط رجوع مرة أخرى لتأكيد الخروج");
+        history.pushState(null, "", location.href);
+        showToast("اضغط رجوع مرة أخرى للخروج");
       }
-    }
-
-    history.pushState({ appGuard: true }, "");
-    window.addEventListener("popstate", () => {
-      history.pushState({ appGuard: true }, "");
-      handleAndroidBack();
     });
 
-    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-      window.Capacitor.Plugins.App.addListener("backButton", () => {
-        handleAndroidBack();
-      });
-    }
-
     (async function init() {
-      await loadPersistentState();
-      build60Avatars();
-      changeLang(state.lang);
-      go(state.setupCompleted ? "s-app" : "s-welcome");
-      requestNotificationPermission(false);
+      history.pushState(null, "", location.href);
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) Object.assign(state, JSON.parse(raw));
+      } catch (_) {}
+
+      const idbData = await loadFromIDB();
+      if (idbData && !state.profile) Object.assign(state, idbData);
+
+      renderApp();
+      if (state.profile) {
+        registerCurrentUserInDirectory();
+        await syncDirectoryWithCloud(false);
+        setInterval(() => syncDirectoryWithCloud(false), 15000);
+      }
     })();
   </script>
 </body>
