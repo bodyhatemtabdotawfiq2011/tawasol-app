@@ -33,10 +33,17 @@ jobs:
           fi
           cd app_build
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
           npx cap init Tawasol com.tawasol.app --web-dir www
           npx cap add android
           npx cap sync android
+
+      - name: Ensure Kotlin plugin in Android build.gradle
+        run: |
+          ROOT_GRADLE="app_build/android/build.gradle"
+          if [ -f "$ROOT_GRADLE" ] && ! grep -q "kotlin-gradle-plugin" "$ROOT_GRADLE"; then
+            sed -i 's/dependencies {/dependencies {\n        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24"/' "$ROOT_GRADLE"
+          fi
 
       - name: Add POST_NOTIFICATIONS permission
         run: |
