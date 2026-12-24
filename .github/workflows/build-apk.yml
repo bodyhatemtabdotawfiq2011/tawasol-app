@@ -25,8 +25,12 @@ jobs:
 
       - name: Init Capacitor Android app
         run: |
-          mkdir -p app_build
-          cp -r www app_build/www
+          mkdir -p app_build/www
+          if [ -f "www/index.html" ]; then
+            cp -r www/* app_build/www/
+          else
+            cp index.html app_build/www/index.html
+          fi
           cd app_build
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
@@ -36,20 +40,24 @@ jobs:
 
       - name: Apply pic.jpg as Android app icon
         run: |
-          sudo apt-get update && sudo apt-get install -y imagemagick
-          for dir in app_build/android/app/src/main/res/mipmap-*; do
-            case "$dir" in
-              *mdpi) size=48 ;;
-              *hdpi) size=72 ;;
-              *xhdpi) size=96 ;;
-              *xxhdpi) size=144 ;;
-              *xxxhdpi) size=192 ;;
-              *) size=192 ;;
-            esac
-            convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher.png"
-            convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher_round.png"
-            convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher_foreground.png"
-          done
+          if [ -f "pic.jpg" ]; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+            rm -rf app_build/android/app/src/main/res/mipmap-anydpi-v26
+            for dir in app_build/android/app/src/main/res/mipmap-*; do
+              case "$dir" in
+                *mdpi) size=48 ;;
+                *hdpi) size=72 ;;
+                *xhdpi) size=96 ;;
+                *xxhdpi) size=144 ;;
+                *xxxhdpi) size=192 ;;
+                *) size=192 ;;
+              esac
+              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_foreground.webp"
+              convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher.png"
+              convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher_round.png"
+              convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher_foreground.png"
+            done
+          fi
 
       - name: Build Debug APK
         run: |
