@@ -16,6 +16,7 @@
       --accent: #16a34a;
       --accent-hover: #15803d;
       --danger: #dc2626;
+      --warn: #f59e0b;
       --online: #22c55e;
       --offline: #64748b;
     }
@@ -117,6 +118,7 @@
     }
 
     h3 { margin: 0 0 8px; font-size: 15px; }
+    label.field-label { font-size: 12px; color: var(--muted); margin-bottom: -4px; }
 
     input, textarea, select {
       width: 100%;
@@ -144,6 +146,7 @@
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
     .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warn { background: var(--warn); color: #0b1220; }
 
     .badge {
       display: inline-flex;
@@ -156,6 +159,18 @@
       border-radius: 999px;
       padding: 5px 10px;
       width: fit-content;
+    }
+
+    .streak-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid var(--warn);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 12px;
     }
 
     .item {
@@ -177,26 +192,107 @@
     .chat-box {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
       max-height: 360px;
       overflow-y: auto;
-      padding: 8px;
+      padding: 10px;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 14px;
     }
 
+    .msg-wrap {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+      touch-action: pan-y;
+      transition: transform 0.15s ease;
+    }
+    .msg-wrap.me { align-self: flex-start; align-items: flex-start; }
+    .msg-wrap.them { align-self: flex-end; align-items: flex-end; }
+
     .msg {
-      max-width: 82%;
       padding: 9px 12px;
       border-radius: 14px;
       font-size: 14px;
       line-height: 1.45;
       word-break: break-word;
+      cursor: pointer;
     }
 
-    .msg.me { align-self: flex-start; background: var(--accent); color: #fff; }
-    .msg.them { align-self: flex-end; background: var(--card-2); border: 1px solid var(--border); }
+    .msg.me { background: var(--accent); color: #fff; }
+    .msg.them { background: var(--card-2); border: 1px solid var(--border); }
+
+    .reply-quote {
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.25);
+      border-right: 3px solid #fff;
+      padding: 4px 8px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      opacity: 0.9;
+    }
+
+    .reaction-bar {
+      display: flex;
+      gap: 4px;
+      margin-top: 3px;
+      flex-wrap: wrap;
+    }
+
+    .reaction-pill {
+      font-size: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 6px;
+    }
+
+    .sticker-img {
+      width: 140px;
+      height: 140px;
+      object-fit: contain;
+      border-radius: 12px;
+      display: block;
+    }
+
+    .sticker-emoji {
+      font-size: 46px;
+      line-height: 1.1;
+      display: block;
+    }
+
+    .panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .sticker-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-size: 24px;
+    }
+
+    .reply-preview {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-2);
+      border-right: 3px solid var(--accent);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
 
     .toast {
       position: fixed;
@@ -213,22 +309,29 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
+      text-align: center;
+      max-width: 90%;
     }
     .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
   <div class="app">
+    <!-- 1. شاشة التسجيل الأولي -->
     <div id="setup-screen" class="card stack" style="display:none;">
-      <h3>تسجيل حساب جديد في تواصل</h3>
-      <input id="setup-name" placeholder="الاسم الكامل" autocomplete="name" />
-      <input id="setup-username" placeholder="اليوزر نيم (مثال: @abdelrahman)" autocomplete="username" />
-      <input id="setup-phone" type="tel" inputmode="numeric" placeholder="رقم الهاتف المسجّل" autocomplete="tel" />
-      <label style="font-size:12px;color:var(--muted);">صورة الملف الشخصي (اختياري)</label>
+      <h3>تسجيل حساب جديد</h3>
+      <label class="field-label">الاسم</label>
+      <input id="setup-name" autocomplete="name" />
+      <label class="field-label">اليوزر نيم</label>
+      <input id="setup-username" autocomplete="username" />
+      <label class="field-label">رقم الهاتف</label>
+      <input id="setup-phone" type="tel" inputmode="numeric" autocomplete="tel" />
+      <label class="field-label">صورة الملف الشخصي</label>
       <input id="setup-avatar" type="file" accept="image/*" />
       <button class="btn-primary" onclick="finishSetup()">حفظ ودخول التطبيق</button>
     </div>
 
+    <!-- 2. الشاشة الرئيسية -->
     <div id="main-screen" class="stack" style="display:none;">
       <div class="card header-card">
         <button class="btn-ghost" onclick="switchTab('members')">بحث / اتصال</button>
@@ -244,35 +347,40 @@
         </div>
       </div>
 
+      <!-- التبويبات بنفس الترتيب -->
       <div class="tabs">
-        <button class="tab-btn" data-tab="chats" onclick="switchTab('chats')">الدردشات</button>
+        <button class="tab-btn active" data-tab="chats" onclick="switchTab('chats')">الدردشات</button>
         <button class="tab-btn" data-tab="groups" onclick="switchTab('groups')">الجروبات</button>
-        <button class="tab-btn active" data-tab="members" onclick="switchTab('members')">الأعضاء</button>
+        <button class="tab-btn" data-tab="members" onclick="switchTab('members')">الأعضاء</button>
         <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">الإعدادات</button>
       </div>
 
-      <div id="tab-chats" class="card stack" style="display:none;">
+      <!-- صفحة الدردشات -->
+      <div id="tab-chats" class="card stack">
         <h3>الدردشات</h3>
         <div id="chats-list" class="stack"></div>
       </div>
 
+      <!-- صفحة الجروبات -->
       <div id="tab-groups" class="card stack" style="display:none;">
-        <h3>إنشاء جروب</h3>
+        <h3>الجروبات</h3>
+        <label class="field-label">اسم الجروب</label>
         <div class="row">
-          <input id="new-group-name" placeholder="اسم الجروب" />
+          <input id="new-group-name" />
           <button class="btn-ghost" onclick="createGroup()">إنشاء</button>
         </div>
         <div id="groups-list" class="stack"></div>
       </div>
 
-      <div id="tab-members" class="card stack">
-        <h3>البحث عن عضو بالرقم</h3>
+      <!-- صفحة الأعضاء -->
+      <div id="tab-members" class="card stack" style="display:none;">
+        <h3>البحث عن عضو</h3>
+        <label class="field-label">رقم الهاتف</label>
         <input
           id="member-search-phone"
           type="tel"
           inputmode="numeric"
           autocomplete="off"
-          placeholder="ابحث برقم الهاتف المسجّل..."
           oninput="renderMembersTab()"
         />
 
@@ -286,30 +394,85 @@
         <hr style="width:100%;border:0;border-top:1px solid var(--border);margin:6px 0;" />
 
         <h3>إضافة عضو يدوياً</h3>
-        <input id="new-member-name" autocomplete="off" placeholder="الاسم" />
-        <input id="new-member-user" autocomplete="off" placeholder="اليوزر نيم" />
-        <input id="new-member-phone" type="tel" autocomplete="off" placeholder="الرقم" />
+        <label class="field-label">الاسم</label>
+        <input id="new-member-name" autocomplete="off" />
+        <label class="field-label">اليوزر نيم</label>
+        <input id="new-member-user" autocomplete="off" />
+        <label class="field-label">رقم الهاتف</label>
+        <input id="new-member-phone" type="tel" autocomplete="off" />
         <button class="btn-primary" onclick="addMember()">إضافة</button>
       </div>
 
+      <!-- صفحة الإعدادات -->
       <div id="tab-settings" class="card stack" style="display:none;">
         <h3>إعدادات الحساب</h3>
-        <input id="edit-name" placeholder="الاسم" />
-        <input id="edit-username" placeholder="اليوزر نيم" />
-        <input id="edit-phone" type="tel" placeholder="رقم الهاتف" />
+        <label class="field-label">الاسم</label>
+        <input id="edit-name" />
+        <label class="field-label">اليوزر نيم</label>
+        <input id="edit-username" />
+        <label class="field-label">رقم الهاتف</label>
+        <input id="edit-phone" type="tel" />
+        <label class="field-label">تغيير صورة الملف الشخصي</label>
+        <input id="edit-avatar" type="file" accept="image/*" />
         <button class="btn-primary" onclick="saveProfileEdits()">حفظ التعديلات</button>
         <button class="btn-danger" onclick="resetAccount()">تسجيل خروج / مسح البيانات المحلية</button>
       </div>
 
+      <!-- نافذة المحادثة -->
       <div id="chat-modal" class="card stack" style="display:none;">
         <div class="row" style="justify-content:space-between;">
           <strong id="chat-title">محادثة</strong>
           <button class="btn-ghost" style="padding:6px 10px;font-size:12px;" onclick="closeChat()">إغلاق</button>
         </div>
+
+        <!-- شريط الاستريك -->
+        <div id="streak-banner" class="streak-banner" style="display:none;"></div>
+
         <div id="chat-messages" class="chat-box"></div>
+
+        <!-- معاينة الرد -->
+        <div id="reply-preview" class="reply-preview" style="display:none;">
+          <span id="reply-preview-text"></span>
+          <button class="btn-ghost" style="padding:2px 8px;font-size:11px;" onclick="clearReply()">إلغاء</button>
+        </div>
+
+        <!-- قائمة اختيار رياكت -->
+        <div id="reaction-picker" class="panel row" style="display:none; justify-content:space-around;">
+          <button class="btn-ghost" onclick="applyReaction('❤️')">❤️</button>
+          <button class="btn-ghost" onclick="applyReaction('👍')">👍</button>
+          <button class="btn-ghost" onclick="applyReaction('😂')">😂</button>
+          <button class="btn-ghost" onclick="applyReaction('🔥')">🔥</button>
+          <button class="btn-ghost" onclick="closeReactionPicker()">✖</button>
+        </div>
+
+        <!-- قائمة الاستيكرات وصانع الاستيكر -->
+        <div id="sticker-panel" class="panel stack" style="display:none;">
+          <div class="sticker-grid">
+            <button class="sticker-btn" onclick="sendEmojiSticker('🔥')">🔥</button>
+            <button class="sticker-btn" onclick="sendEmojiSticker('❤️')">❤️</button>
+            <button class="sticker-btn" onclick="sendEmojiSticker('😂')">😂</button>
+            <button class="sticker-btn" onclick="sendEmojiSticker('😎')">😎</button>
+            <button class="sticker-btn" onclick="sendEmojiSticker('🤝')">🤝</button>
+            <button class="sticker-btn" onclick="sendEmojiSticker('👑')">👑</button>
+            <button class="sticker-btn" onclick="sendEmojiSticker('🎉')">🎉</button>
+            <button class="sticker-btn" onclick="sendEmojiSticker('🥰')">🥰</button>
+            <button class="sticker-btn" onclick="sendEmojiSticker('👍')">👍</button>
+            <button class="sticker-btn" onclick="sendEmojiSticker('🌹')">🌹</button>
+          </div>
+          <hr style="width:100%;border:0;border-top:1px solid var(--border);margin:2px 0;" />
+          <label class="field-label">صورة من المعرض لعمل استيكر</label>
+          <input id="sticker-file" type="file" accept="image/*" />
+          <label class="field-label">النص على الاستيكر</label>
+          <input id="sticker-text" />
+          <button class="btn-primary" onclick="createAndSendCustomSticker()">إرسال كاستيكر</button>
+        </div>
+
+        <!-- أزرار الإدخال والوسائط -->
         <div class="row">
-          <input id="chat-input" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter') sendMsg()" />
-          <button class="btn-ghost" onclick="sendMsg()">إرسال</button>
+          <button class="btn-ghost" style="padding:10px;" onclick="toggleStickerPanel()">😀</button>
+          <button id="record-btn" class="btn-ghost" style="padding:10px;" onclick="toggleRecording()">🎤</button>
+          <input id="chat-input" onkeydown="if(event.key==='Enter') sendMsg()" />
+          <button class="btn-primary" style="width:auto;padding:11px 16px;" onclick="sendMsg()">إرسال</button>
         </div>
       </div>
     </div>
@@ -324,24 +487,45 @@
       anonKey: "sb_publishable_M_-h_9-YyFSm8vcb2O0rzA_Mw34frl4"
     };
 
-    const STORAGE_KEY = "tawasol_state_v1";
+    const STORAGE_KEY = "tawasol_state_v2";
     const DB_NAME = "tawasol_db";
     const DB_STORE = "kv";
 
     let state = {
       profile: null,
-      activeTab: "members",
+      activeTab: "chats",
       activeChatId: null,
       directory: [],
       members: [],
       groups: [],
-      messages: {}
+      messages: {},
+      streaks: {}
     };
 
     let lastBackPress = 0;
+    let replyToMsg = null;
+    let reactingMsgId = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+
+    function getCloudHeaders(extra = {}) {
+      const key = String(CLOUD_CONFIG.anonKey || "").trim();
+      const headers = { "apikey": key, ...extra };
+      if (key.startsWith("eyJ")) {
+        headers["Authorization"] = "Bearer " + key;
+      }
+      return headers;
+    }
 
     function normalizePhone(p) {
       return String(p || "").replace(/\D+/g, "");
+    }
+
+    function todayKey(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
     }
 
     function showToast(msg) {
@@ -349,7 +533,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
     function openIDB() {
@@ -410,7 +594,7 @@
       const avatarFile = document.getElementById("setup-avatar").files[0];
 
       if (!name || !phone) {
-        return showToast("اكتب الاسم ورقم الهاتف على الأقل");
+        return showToast("أدخل الاسم ورقم الهاتف");
       }
 
       const username = usernameRaw
@@ -439,30 +623,30 @@
         phone,
         avatar: state.profile.avatar || "",
         registered: true,
-        hasNet: true,
-        appOpen: true,
-        lastSeen: Date.now()
+        lastSeen: new Date().toISOString()
       };
       if (existing) Object.assign(existing, entry);
       else state.directory.unshift(entry);
       save();
     }
 
+    function isOnline(lastSeenIso) {
+      if (!lastSeenIso) return false;
+      const diffMs = Date.now() - new Date(lastSeenIso).getTime();
+      return diffMs >= 0 && diffMs < 120000;
+    }
+
     async function syncDirectoryWithCloud(notify = false) {
       if (!CLOUD_CONFIG.enabled || !CLOUD_CONFIG.url || !CLOUD_CONFIG.anonKey) return;
-
-      const headers = {
-        "apikey": CLOUD_CONFIG.anonKey,
-        "Authorization": "Bearer " + CLOUD_CONFIG.anonKey,
-        "Content-Type": "application/json",
-        "Prefer": "resolution=merge-duplicates"
-      };
 
       try {
         if (state.profile && state.profile.phone && state.profile.name) {
           await fetch(`${CLOUD_CONFIG.url}/rest/v1/tawasol_users?on_conflict=phone`, {
             method: "POST",
-            headers,
+            headers: getCloudHeaders({
+              "Content-Type": "application/json",
+              "Prefer": "resolution=merge-duplicates"
+            }),
             body: JSON.stringify({
               phone: normalizePhone(state.profile.phone),
               name: state.profile.name,
@@ -474,10 +658,7 @@
         }
 
         const res = await fetch(`${CLOUD_CONFIG.url}/rest/v1/tawasol_users?select=*&order=last_seen.desc`, {
-          headers: {
-            "apikey": CLOUD_CONFIG.anonKey,
-            "Authorization": "Bearer " + CLOUD_CONFIG.anonKey
-          }
+          headers: getCloudHeaders()
         });
 
         if (!res.ok) {
@@ -497,8 +678,6 @@
             phone: normalizePhone(r.phone),
             avatar: r.avatar || "",
             registered: true,
-            hasNet: true,
-            appOpen: true,
             lastSeen: r.last_seen
           }));
 
@@ -529,8 +708,7 @@
         username,
         phone,
         registered: false,
-        hasNet: false,
-        appOpen: false
+        lastSeen: null
       });
 
       document.getElementById("new-member-name").value = "";
@@ -573,6 +751,114 @@
       return [a, b].sort().join("__");
     }
 
+    function currentBucketKey() {
+      const myPhone = normalizePhone(state.profile?.phone);
+      const partnerPhone = getChatPartnerPhone(state.activeChatId);
+      return partnerPhone ? "conv_" + getConversationKey(myPhone, partnerPhone) : state.activeChatId;
+    }
+
+    function serializeMessage(msgObj) {
+      if (msgObj.type === "text" && !msgObj.replyTo && (!msgObj.reactions || msgObj.reactions.length === 0)) {
+        return msgObj.text;
+      }
+      return "__TW__" + JSON.stringify({
+        type: msgObj.type || "text",
+        text: msgObj.text || "",
+        data: msgObj.data || "",
+        replyTo: msgObj.replyTo || null,
+        reactions: msgObj.reactions || []
+      });
+    }
+
+    function deserializeMessage(rawText) {
+      if (typeof rawText === "string" && rawText.startsWith("__TW__")) {
+        try {
+          const parsed = JSON.parse(rawText.slice(6));
+          return {
+            type: parsed.type || "text",
+            text: parsed.text || "",
+            data: parsed.data || "",
+            replyTo: parsed.replyTo || null,
+            reactions: Array.isArray(parsed.reactions) ? parsed.reactions : []
+          };
+        } catch (_) {}
+      }
+      return { type: "text", text: String(rawText || ""), data: "", replyTo: null, reactions: [] };
+    }
+
+    function computeStreakInfo(bucketKey) {
+      const list = state.messages[bucketKey] || [];
+      const daySenders = {};
+      for (const m of list) {
+        const day = new Date(m.at).toISOString().slice(0, 10);
+        daySenders[day] = daySenders[day] || { me: false, them: false };
+        if (m.sender === "me") daySenders[day].me = true;
+        else daySenders[day].them = true;
+      }
+
+      const bothDays = Object.keys(daySenders)
+        .filter(d => daySenders[d].me && daySenders[d].them)
+        .sort();
+
+      state.streaks[bucketKey] = state.streaks[bucketKey] || { restoresLeft: 5, lastValidCount: 0, restoredDays: [] };
+      const meta = state.streaks[bucketKey];
+      const allDaysSet = new Set([...bothDays, ...(meta.restoredDays || [])]);
+
+      let count = 0;
+      const today = todayKey(0);
+      const yesterday = todayKey(-1);
+
+      let cursor = allDaysSet.has(today) ? 0 : (allDaysSet.has(yesterday) ? -1 : null);
+      if (cursor !== null) {
+        while (allDaysSet.has(todayKey(cursor))) {
+          count++;
+          cursor--;
+        }
+      }
+
+      if (count >= 3) {
+        meta.lastValidCount = count;
+      }
+
+      const warned = !allDaysSet.has(today) && allDaysSet.has(yesterday) && count >= 3;
+      const lost = !allDaysSet.has(today) && !allDaysSet.has(yesterday) && meta.lastValidCount >= 3;
+
+      return { count, warned, lost, restoresLeft: meta.restoresLeft, lastValidCount: meta.lastValidCount };
+    }
+
+    function restoreStreak(bucketKey) {
+      const meta = state.streaks[bucketKey];
+      if (!meta || meta.restoresLeft <= 0) return showToast("انتهت محاولات الاسترجاع");
+      meta.restoresLeft -= 1;
+      meta.restoredDays = Array.from(new Set([...(meta.restoredDays || []), todayKey(-1), todayKey(0)]));
+      save();
+      renderStreakBanner();
+      showToast("تم استرجاع الاستريك");
+    }
+
+    function renderStreakBanner() {
+      const el = document.getElementById("streak-banner");
+      if (!el || !state.activeChatId) return;
+      const bucketKey = currentBucketKey();
+      const info = computeStreakInfo(bucketKey);
+
+      if (info.lost) {
+        el.style.display = "flex";
+        el.innerHTML = `
+          <span>الاستريك ضاع (${info.lastValidCount} يوم) · متاح استرجاع: ${info.restoresLeft}/5</span>
+          ${info.restoresLeft > 0 ? `<button class="btn-warn" style="padding:5px 10px;font-size:12px;" onclick="restoreStreak('${bucketKey}')">Restore</button>` : ""}
+        `;
+      } else if (info.warned) {
+        el.style.display = "flex";
+        el.innerHTML = `<span>🔥 ${info.count} يوم — إنذار: ابعت رسالة أو نقطة قبل 12 بالليل عشان الاستريك ميضيعش</span>`;
+      } else if (info.count >= 3) {
+        el.style.display = "flex";
+        el.innerHTML = `<span>🔥 استريك شغال: ${info.count} يوم · الاسترجاع المتبقي: ${info.restoresLeft}/5</span>`;
+      } else {
+        el.style.display = "none";
+      }
+    }
+
     async function fetchCloudMessages(partnerPhone) {
       const myPhone = normalizePhone(state.profile?.phone);
       const peer = normalizePhone(partnerPhone);
@@ -582,23 +868,33 @@
       try {
         const res = await fetch(
           `${CLOUD_CONFIG.url}/rest/v1/tawasol_messages?${filter}&order=created_at.asc`,
-          {
-            headers: {
-              "apikey": CLOUD_CONFIG.anonKey,
-              "Authorization": "Bearer " + CLOUD_CONFIG.anonKey
-            }
-          }
+          { headers: getCloudHeaders() }
         );
         if (!res.ok) return;
 
         const rows = await res.json();
         const convKey = "conv_" + getConversationKey(myPhone, peer);
-        state.messages[convKey] = rows.map(r => ({
-          id: r.id,
-          sender: normalizePhone(r.sender_phone) === myPhone ? "me" : "them",
-          text: r.text,
-          at: new Date(r.created_at).getTime() || Date.now()
-        }));
+        const existingLocal = {};
+        for (const m of (state.messages[convKey] || [])) {
+          existingLocal[m.id] = m;
+        }
+
+        state.messages[convKey] = rows.map(r => {
+          const decoded = deserializeMessage(r.text);
+          const localMatch = existingLocal[r.id];
+          return {
+            id: r.id,
+            sender: normalizePhone(r.sender_phone) === myPhone ? "me" : "them",
+            type: decoded.type,
+            text: decoded.text,
+            data: decoded.data,
+            replyTo: decoded.replyTo,
+            reactions: (localMatch && localMatch.reactions?.length > decoded.reactions.length)
+              ? localMatch.reactions
+              : decoded.reactions,
+            at: new Date(r.created_at).getTime() || Date.now()
+          };
+        });
         save();
       } catch (_) {}
     }
@@ -611,17 +907,15 @@
       try {
         const res = await fetch(`${CLOUD_CONFIG.url}/rest/v1/tawasol_messages`, {
           method: "POST",
-          headers: {
-            "apikey": CLOUD_CONFIG.anonKey,
-            "Authorization": "Bearer " + CLOUD_CONFIG.anonKey,
+          headers: getCloudHeaders({
             "Content-Type": "application/json",
             "Prefer": "return=minimal"
-          },
+          }),
           body: JSON.stringify({
             id: msgObj.id,
             sender_phone: myPhone,
             receiver_phone: peer,
-            text: msgObj.text,
+            text: serializeMessage(msgObj),
             created_at: new Date(msgObj.at).toISOString()
           })
         });
@@ -637,12 +931,17 @@
       const target = pool.find(x => x.id === id);
       document.getElementById("chat-title").textContent = target ? target.name : "محادثة";
       document.getElementById("chat-modal").style.display = "flex";
+      document.getElementById("sticker-panel").style.display = "none";
+      document.getElementById("reaction-picker").style.display = "none";
+      clearReply();
       renderMessages();
+      renderStreakBanner();
 
       const partnerPhone = getChatPartnerPhone(id);
       if (partnerPhone) {
         await fetchCloudMessages(partnerPhone);
         renderMessages();
+        renderStreakBanner();
       }
     }
 
@@ -651,46 +950,246 @@
       document.getElementById("chat-modal").style.display = "none";
     }
 
-    async function sendMsg() {
-      const input = document.getElementById("chat-input");
-      const text = input.value.trim();
-      if (!text || !state.activeChatId) return;
+    function setReply(msgId) {
+      const bucketKey = currentBucketKey();
+      const target = (state.messages[bucketKey] || []).find(m => m.id === msgId);
+      if (!target) return;
+      const label = target.type === "sticker" ? "استيكر" : (target.type === "audio" ? "ريكورد" : target.text);
+      replyToMsg = { id: target.id, text: label.slice(0, 60) };
+      document.getElementById("reply-preview-text").textContent = "رد على: " + replyToMsg.text;
+      document.getElementById("reply-preview").style.display = "flex";
+    }
 
-      const myPhone = normalizePhone(state.profile?.phone);
+    function clearReply() {
+      replyToMsg = null;
+      const el = document.getElementById("reply-preview");
+      if (el) el.style.display = "none";
+    }
+
+    function openReactionPicker(msgId) {
+      reactingMsgId = msgId;
+      document.getElementById("reaction-picker").style.display = "flex";
+    }
+
+    function closeReactionPicker() {
+      reactingMsgId = null;
+      document.getElementById("reaction-picker").style.display = "none";
+    }
+
+    function applyReaction(emoji) {
+      if (!reactingMsgId) return;
+      const bucketKey = currentBucketKey();
+      const msg = (state.messages[bucketKey] || []).find(m => m.id === reactingMsgId);
+      if (msg) {
+        msg.reactions = msg.reactions || [];
+        if (!msg.reactions.includes(emoji)) msg.reactions.push(emoji);
+        save();
+        renderMessages();
+      }
+      closeReactionPicker();
+    }
+
+    function toggleStickerPanel() {
+      const el = document.getElementById("sticker-panel");
+      el.style.display = el.style.display === "none" ? "flex" : "none";
+    }
+
+    async function pushMessageObject(msgObj) {
+      const bucketKey = currentBucketKey();
       const partnerPhone = getChatPartnerPhone(state.activeChatId);
-      const bucketKey = partnerPhone ? "conv_" + getConversationKey(myPhone, partnerPhone) : state.activeChatId;
-
-      const msgObj = {
-        id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-        sender: "me",
-        text,
-        at: Date.now()
-      };
-
       state.messages[bucketKey] = state.messages[bucketKey] || [];
       state.messages[bucketKey].push(msgObj);
-      input.value = "";
+      clearReply();
       save();
       renderMessages();
+      renderStreakBanner();
       renderChatsTab();
 
       if (partnerPhone) {
         const ok = await pushCloudMessage(msgObj, partnerPhone);
-        if (!ok) showToast("اتحفظت محلياً وهتتزامن لما الشبكة تظبط");
+        if (!ok) showToast("تم الحفظ محلياً");
       }
+    }
+
+    async function sendMsg() {
+      const input = document.getElementById("chat-input");
+      const text = input.value.trim();
+      if (!text || !state.activeChatId) return;
+      input.value = "";
+
+      await pushMessageObject({
+        id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        sender: "me",
+        type: "text",
+        text,
+        data: "",
+        replyTo: replyToMsg ? replyToMsg.text : null,
+        reactions: [],
+        at: Date.now()
+      });
+    }
+
+    async function sendEmojiSticker(emoji) {
+      document.getElementById("sticker-panel").style.display = "none";
+      await pushMessageObject({
+        id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        sender: "me",
+        type: "sticker",
+        text: emoji,
+        data: "",
+        replyTo: replyToMsg ? replyToMsg.text : null,
+        reactions: [],
+        at: Date.now()
+      });
+    }
+
+    async function createAndSendCustomSticker() {
+      const file = document.getElementById("sticker-file").files[0];
+      const text = document.getElementById("sticker-text").value.trim();
+      if (!file) return showToast("اختر صورة من المعرض");
+
+      const dataUrl = await fileToDataUrl(file);
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = document.createElement("canvas");
+        const max = 260;
+        const scale = Math.min(max / img.width, max / img.height, 1);
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        if (text) {
+          ctx.font = "bold 24px sans-serif";
+          ctx.textAlign = "center";
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = "#000000";
+          ctx.strokeText(text, canvas.width / 2, canvas.height - 18);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(text, canvas.width / 2, canvas.height - 18);
+        }
+
+        const out = canvas.toDataURL("image/webp", 0.75);
+        document.getElementById("sticker-file").value = "";
+        document.getElementById("sticker-text").value = "";
+        document.getElementById("sticker-panel").style.display = "none";
+
+        await pushMessageObject({
+          id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          sender: "me",
+          type: "sticker",
+          text: text || "استيكر",
+          data: out,
+          replyTo: replyToMsg ? replyToMsg.text : null,
+          reactions: [],
+          at: Date.now()
+        });
+      };
+      img.src = dataUrl;
+    }
+
+    async function toggleRecording() {
+      const btn = document.getElementById("record-btn");
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = e => {
+            if (e.data && e.data.size > 0) audioChunks.push(e.data);
+          };
+          mediaRecorder.onstop = async () => {
+            const blob = new Blob(audioChunks, { type: "audio/webm" });
+            const reader = new FileReader();
+            reader.onloadend = async () => {
+              await pushMessageObject({
+                id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+                sender: "me",
+                type: "audio",
+                text: "ريكورد",
+                data: String(reader.result || ""),
+                replyTo: replyToMsg ? replyToMsg.text : null,
+                reactions: [],
+                at: Date.now()
+              });
+            };
+            reader.readAsDataURL(blob);
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          btn.textContent = "⏹";
+          showToast("جاري التسجيل...");
+        } catch (_) {
+          showToast("اسمح بصلاحية المايكروفون");
+        }
+      } else {
+        isRecording = false;
+        btn.textContent = "🎤";
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+          mediaRecorder.stop();
+        }
+      }
+    }
+
+    function attachSwipeHandlers() {
+      document.querySelectorAll(".msg-wrap").forEach(el => {
+        let startX = 0;
+        let currentX = 0;
+        el.addEventListener("touchstart", e => {
+          startX = e.touches[0].clientX;
+          currentX = startX;
+        }, { passive: true });
+        el.addEventListener("touchmove", e => {
+          currentX = e.touches[0].clientX;
+          const dx = Math.max(-60, Math.min(60, currentX - startX));
+          el.style.transform = `translateX(${dx}px)`;
+        }, { passive: true });
+        el.addEventListener("touchend", () => {
+          const dx = currentX - startX;
+          el.style.transform = "";
+          if (Math.abs(dx) > 45) {
+            setReply(el.dataset.id);
+          }
+        });
+      });
     }
 
     function renderMessages() {
       const box = document.getElementById("chat-messages");
-      const myPhone = normalizePhone(state.profile?.phone);
-      const partnerPhone = getChatPartnerPhone(state.activeChatId);
-      const bucketKey = partnerPhone ? "conv_" + getConversationKey(myPhone, partnerPhone) : state.activeChatId;
+      const bucketKey = currentBucketKey();
       const list = state.messages[bucketKey] || [];
 
-      box.innerHTML = list.map(m => `
-        <div class="msg ${m.sender === "me" ? "me" : "them"}">${escapeHtml(m.text)}</div>
-      `).join("") || `<div style="color:var(--muted);font-size:13px;text-align:center;">لا توجد رسائل بعد</div>`;
+      box.innerHTML = list.map(m => {
+        let body = "";
+        if (m.type === "sticker" && m.data) {
+          body = `<img src="${m.data}" class="sticker-img" alt="" />`;
+        } else if (m.type === "sticker") {
+          body = `<span class="sticker-emoji">${escapeHtml(m.text)}</span>`;
+        } else if (m.type === "audio" && m.data) {
+          body = `<audio controls src="${m.data}" style="max-width:220px;height:36px;"></audio>`;
+        } else {
+          body = escapeHtml(m.text);
+        }
+
+        const replyHtml = m.replyTo ? `<div class="reply-quote">${escapeHtml(m.replyTo)}</div>` : "";
+        const reactionsHtml = (m.reactions && m.reactions.length)
+          ? `<div class="reaction-bar">${m.reactions.map(r => `<span class="reaction-pill">${r}</span>`).join("")}</div>`
+          : "";
+
+        return `
+          <div class="msg-wrap ${m.sender === "me" ? "me" : "them"}" data-id="${m.id}">
+            <div class="msg ${m.sender === "me" ? "me" : "them"}" onclick="openReactionPicker('${m.id}')">
+              ${replyHtml}
+              ${body}
+            </div>
+            ${reactionsHtml}
+          </div>
+        `;
+      }).join("") || `<div style="color:var(--muted);font-size:13px;text-align:center;">لا توجد رسائل بعد</div>`;
+
       box.scrollTop = box.scrollHeight;
+      attachSwipeHandlers();
     }
 
     function escapeHtml(s) {
@@ -699,20 +1198,25 @@
       }[c]));
     }
 
-    function saveProfileEdits() {
+    async function saveProfileEdits() {
       if (!state.profile) return;
       const name = document.getElementById("edit-name").value.trim();
       const usernameRaw = document.getElementById("edit-username").value.trim();
       const phone = normalizePhone(document.getElementById("edit-phone").value);
+      const avatarFile = document.getElementById("edit-avatar").files[0];
       if (!name || !phone) return showToast("الاسم والرقم مطلوبان");
 
       state.profile.name = name;
       state.profile.username = usernameRaw ? (usernameRaw.startsWith("@") ? usernameRaw : "@" + usernameRaw) : "@user";
       state.profile.phone = phone;
+      if (avatarFile) {
+        state.profile.avatar = await fileToDataUrl(avatarFile);
+      }
       save();
       registerCurrentUserInDirectory();
       syncDirectoryWithCloud(true);
       renderApp();
+      showToast("تم حفظ التعديلات");
     }
 
     function resetAccount() {
@@ -736,17 +1240,20 @@
       const listEl = document.getElementById("members-list");
       if (!listEl) return;
 
-      listEl.innerHTML = filtered.map(m => `
-        <div class="item" onclick="openChat('${m.id}')">
-          <span class="dot ${m.registered ? "online" : "offline"}"></span>
-          <div style="flex:1;min-width:0;">
-            <strong>${escapeHtml(m.name)}</strong>
-            <span style="color:var(--muted);font-size:12px;">(${escapeHtml(m.username || "@user")})</span>
-            <div style="font-size:12px;color:var(--muted);">الرقم: ${escapeHtml(m.phone || "-")} ${m.registered ? "· مسجّل" : ""}</div>
+      listEl.innerHTML = filtered.map(m => {
+        const online = isOnline(m.lastSeen);
+        return `
+          <div class="item" onclick="openChat('${m.id}')">
+            <span class="dot ${online ? "online" : "offline"}"></span>
+            <div style="flex:1;min-width:0;">
+              <strong>${escapeHtml(m.name)}</strong>
+              <span style="color:var(--muted);font-size:12px;">(${escapeHtml(m.username || "@user")})</span>
+              <div style="font-size:12px;color:var(--muted);">${escapeHtml(m.phone || "-")} · ${online ? "أونلاين" : "أوفلاين"}</div>
+            </div>
+            ${!m.registered ? `<button class="btn-ghost" style="padding:5px 9px;font-size:11px;" onclick="event.stopPropagation(); removeMember('${m.id}')">حذف</button>` : ""}
           </div>
-          ${!m.registered ? `<button class="btn-ghost" style="padding:5px 9px;font-size:11px;" onclick="event.stopPropagation(); removeMember('${m.id}')">حذف</button>` : ""}
-        </div>
-      `).join("") || `<div style="color:var(--muted);font-size:13px;">لا يوجد أعضاء مطابقون.</div>`;
+        `;
+      }).join("") || `<div style="color:var(--muted);font-size:13px;">لا يوجد أعضاء.</div>`;
     }
 
     function renderChatsTab() {
@@ -755,13 +1262,18 @@
       const pool = [...(state.directory || []), ...(state.members || []), ...(state.groups || [])];
 
       el.innerHTML = ids.map(id => {
-        const target = pool.find(x => x.id === id);
+        const cleanId = id.startsWith("conv_") ? id.replace("conv_", "") : id;
+        const target = pool.find(x => x.id === id || (normalizePhone(x.phone) && cleanId.includes(normalizePhone(x.phone))));
         const last = state.messages[id]?.slice(-1)[0];
+        const preview = last?.type === "sticker" ? "استيكر" : (last?.type === "audio" ? "ريكورد" : (last?.text || ""));
+        const info = computeStreakInfo(id);
+        const streakTag = info.count >= 3 ? ` · 🔥${info.count}` : "";
+
         return `
-          <div class="item" onclick="openChat('${id}')">
+          <div class="item" onclick="openChat('${target?.id || id}')">
             <div style="flex:1;">
-              <strong>${escapeHtml(target?.name || id)}</strong>
-              <div style="font-size:12px;color:var(--muted);">${escapeHtml(last?.text || "")}</div>
+              <strong>${escapeHtml(target?.name || id)}${streakTag}</strong>
+              <div style="font-size:12px;color:var(--muted);">${escapeHtml(preview)}</div>
             </div>
           </div>
         `;
@@ -851,6 +1363,7 @@
             if (partnerPhone) {
               await fetchCloudMessages(partnerPhone);
               renderMessages();
+              renderStreakBanner();
             }
           }
         }, 15000);
