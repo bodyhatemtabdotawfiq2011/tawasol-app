@@ -219,7 +219,6 @@
 </head>
 <body>
   <div class="app">
-    <!-- شاشة التسجيل الأولي -->
     <div id="setup-screen" class="card stack" style="display:none;">
       <h3>تسجيل حساب جديد في تواصل</h3>
       <input id="setup-name" placeholder="الاسم الكامل" autocomplete="name" />
@@ -230,7 +229,6 @@
       <button class="btn-primary" onclick="finishSetup()">حفظ ودخول التطبيق</button>
     </div>
 
-    <!-- واجهة التطبيق الرئيسية -->
     <div id="main-screen" class="stack" style="display:none;">
       <div class="card header-card">
         <button class="btn-ghost" onclick="switchTab('members')">بحث / اتصال</button>
@@ -253,13 +251,11 @@
         <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">الإعدادات</button>
       </div>
 
-      <!-- تبويب الدردشات -->
       <div id="tab-chats" class="card stack" style="display:none;">
         <h3>الدردشات</h3>
         <div id="chats-list" class="stack"></div>
       </div>
 
-      <!-- تبويب الجروبات -->
       <div id="tab-groups" class="card stack" style="display:none;">
         <h3>إنشاء جروب</h3>
         <div class="row">
@@ -269,7 +265,6 @@
         <div id="groups-list" class="stack"></div>
       </div>
 
-      <!-- تبويب الأعضاء -->
       <div id="tab-members" class="card stack">
         <h3>البحث عن عضو بالرقم</h3>
         <input
@@ -297,7 +292,6 @@
         <button class="btn-primary" onclick="addMember()">إضافة</button>
       </div>
 
-      <!-- تبويب الإعدادات -->
       <div id="tab-settings" class="card stack" style="display:none;">
         <h3>إعدادات الحساب</h3>
         <input id="edit-name" placeholder="الاسم" />
@@ -307,7 +301,6 @@
         <button class="btn-danger" onclick="resetAccount()">تسجيل خروج / مسح البيانات المحلية</button>
       </div>
 
-      <!-- نافذة المحادثة -->
       <div id="chat-modal" class="card stack" style="display:none;">
         <div class="row" style="justify-content:space-between;">
           <strong id="chat-title">محادثة</strong>
@@ -564,13 +557,93 @@
       renderGroupsTab();
     }
 
-    function openChat(id) {
+    function getChatPartnerPhone(chatId) {
+      if (!chatId) return "";
+      if (chatId.startsWith("cloud_")) return normalizePhone(chatId.replace("cloud_", ""));
+      if (chatId.startsWith("user_")) return normalizePhone(chatId.replace("user_", ""));
+      const pool = [...(state.directory || []), ...(state.members || [])];
+      const found = pool.find(x => x.id === chatId);
+      return normalizePhone(found?.phone || "");
+    }
+
+    function getConversationKey(phoneA, phoneB) {
+      const a = normalizePhone(phoneA);
+      const b = normalizePhone(phoneB);
+      if (!a || !b) return "";
+      return [a, b].sort().join("__");
+    }
+
+    async function fetchCloudMessages(partnerPhone) {
+      const myPhone = normalizePhone(state.profile?.phone);
+      const peer = normalizePhone(partnerPhone);
+      if (!CLOUD_CONFIG.enabled || !myPhone || !peer) return;
+
+      const filter = `or=(and(sender_phone.eq.${myPhone},receiver_phone.eq.${peer}),and(sender_phone.eq.${peer},receiver_phone.eq.${myPhone}))`;
+      try {
+        const res = await fetch(
+          `${CLOUD_CONFIG.url}/rest/v1/tawasol_messages?${filter}&order=created_at.asc`,
+          {
+            headers: {
+              "apikey": CLOUD_CONFIG.anonKey,
+              "Authorization": "Bearer " + CLOUD_CONFIG.anonKey
+            }
+          }
+        );
+        if (!res.ok) return;
+
+        const rows = await res.json();
+        const convKey = "conv_" + getConversationKey(myPhone, peer);
+        state.messages[convKey] = rows.map(r => ({
+          id: r.id,
+          sender: normalizePhone(r.sender_phone) === myPhone ? "me" : "them",
+          text: r.text,
+          at: new Date(r.created_at).getTime() || Date.now()
+        }));
+        save();
+      } catch (_) {}
+    }
+
+    async function pushCloudMessage(msgObj, receiverPhone) {
+      const myPhone = normalizePhone(state.profile?.phone);
+      const peer = normalizePhone(receiverPhone);
+      if (!CLOUD_CONFIG.enabled || !myPhone || !peer) return false;
+
+      try {
+        const res = await fetch(`${CLOUD_CONFIG.url}/rest/v1/tawasol_messages`, {
+          method: "POST",
+          headers: {
+            "apikey": CLOUD_CONFIG.anonKey,
+            "Authorization": "Bearer " + CLOUD_CONFIG.anonKey,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal"
+          },
+          body: JSON.stringify({
+            id: msgObj.id,
+            sender_phone: myPhone,
+            receiver_phone: peer,
+            text: msgObj.text,
+            created_at: new Date(msgObj.at).toISOString()
+          })
+        });
+        return res.ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function openChat(id) {
       state.activeChatId = id;
       const pool = [...(state.directory || []), ...state.members, ...state.groups];
       const target = pool.find(x => x.id === id);
       document.getElementById("chat-title").textContent = target ? target.name : "محادثة";
       document.getElementById("chat-modal").style.display = "flex";
       renderMessages();
+
+      const partnerPhone = getChatPartnerPhone(id);
+      if (partnerPhone) {
+        await fetchCloudMessages(partnerPhone);
+        renderMessages();
+      }
     }
 
     function closeChat() {
@@ -578,26 +651,42 @@
       document.getElementById("chat-modal").style.display = "none";
     }
 
-    function sendMsg() {
+    async function sendMsg() {
       const input = document.getElementById("chat-input");
       const text = input.value.trim();
       if (!text || !state.activeChatId) return;
 
-      state.messages[state.activeChatId] = state.messages[state.activeChatId] || [];
-      state.messages[state.activeChatId].push({
+      const myPhone = normalizePhone(state.profile?.phone);
+      const partnerPhone = getChatPartnerPhone(state.activeChatId);
+      const bucketKey = partnerPhone ? "conv_" + getConversationKey(myPhone, partnerPhone) : state.activeChatId;
+
+      const msgObj = {
+        id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
         sender: "me",
         text,
         at: Date.now()
-      });
+      };
+
+      state.messages[bucketKey] = state.messages[bucketKey] || [];
+      state.messages[bucketKey].push(msgObj);
       input.value = "";
       save();
       renderMessages();
       renderChatsTab();
+
+      if (partnerPhone) {
+        const ok = await pushCloudMessage(msgObj, partnerPhone);
+        if (!ok) showToast("اتحفظت محلياً وهتتزامن لما الشبكة تظبط");
+      }
     }
 
     function renderMessages() {
       const box = document.getElementById("chat-messages");
-      const list = state.messages[state.activeChatId] || [];
+      const myPhone = normalizePhone(state.profile?.phone);
+      const partnerPhone = getChatPartnerPhone(state.activeChatId);
+      const bucketKey = partnerPhone ? "conv_" + getConversationKey(myPhone, partnerPhone) : state.activeChatId;
+      const list = state.messages[bucketKey] || [];
+
       box.innerHTML = list.map(m => `
         <div class="msg ${m.sender === "me" ? "me" : "them"}">${escapeHtml(m.text)}</div>
       `).join("") || `<div style="color:var(--muted);font-size:13px;text-align:center;">لا توجد رسائل بعد</div>`;
@@ -730,7 +819,6 @@
       renderGroupsTab();
     }
 
-    // الرجوع مرتين للخروج
     window.addEventListener("popstate", () => {
       const now = Date.now();
       if (now - lastBackPress < 1800) {
@@ -756,7 +844,16 @@
       if (state.profile) {
         registerCurrentUserInDirectory();
         await syncDirectoryWithCloud(false);
-        setInterval(() => syncDirectoryWithCloud(false), 15000);
+        setInterval(async () => {
+          await syncDirectoryWithCloud(false);
+          if (state.activeChatId) {
+            const partnerPhone = getChatPartnerPhone(state.activeChatId);
+            if (partnerPhone) {
+              await fetchCloudMessages(partnerPhone);
+              renderMessages();
+            }
+          }
+        }, 15000);
       }
     })();
   </script>
