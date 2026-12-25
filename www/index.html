@@ -33,6 +33,45 @@
       justify-content: center;
     }
 
+    /* واجهة افتتاحية فخمة */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: radial-gradient(circle at 50% 35%, #16a34a33 0%, #0b1220 65%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #splash-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-logo {
+      width: 96px;
+      height: 96px;
+      border-radius: 28px;
+      background: linear-gradient(135deg, #16a34a, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      font-weight: 900;
+      color: #fff;
+      box-shadow: 0 18px 45px rgba(22, 163, 74, 0.35);
+      animation: splashPulse 1.3s ease-in-out infinite alternate;
+    }
+    @keyframes splashPulse {
+      from { transform: scale(0.96); }
+      to { transform: scale(1.04); }
+    }
+    .splash-title { font-size: 28px; font-weight: 800; letter-spacing: 0.5px; }
+    .splash-sub { font-size: 13px; color: var(--muted); }
+
     .app {
       width: 100%;
       max-width: 560px;
@@ -353,6 +392,12 @@
   </style>
 </head>
 <body>
+  <div id="splash-screen">
+    <div class="splash-logo">ت</div>
+    <div class="splash-title">تواصل</div>
+    <div class="splash-sub">دردشة فورية · استريك · ستيكرات</div>
+  </div>
+
   <div class="app">
     <section id="setup-page" class="page">
       <div class="card stack">
@@ -453,7 +498,7 @@
           <input id="edit-avatar" type="file" accept="image/*" />
           <button class="btn-primary" onclick="saveProfileEdits()">حفظ التعديلات</button>
           <button class="btn-ghost" onclick="shareApp()">مشاركة التطبيق</button>
-          <button class="btn-ghost" onclick="requestNotificationPermission()">تفعيل إشعارات التطبيق</button>
+          <button class="btn-ghost" onclick="testAlertSound()">تجربة تنبيه الرسائل</button>
           <button class="btn-danger" onclick="resetAccount()">تسجيل خروج / مسح البيانات المحلية</button>
         </div>
       </section>
@@ -521,8 +566,8 @@
     const FIREBASE_DB_URL = "https://tawasol-app-acfa0-default-rtdb.firebaseio.com";
     const APP_SHARE_URL = "https://github.com/bodyhatemtabdotawfiq2011/tawasol-app/releases";
 
-    const STORAGE_KEY = "tawasol_fb_state_v3";
-    const DB_NAME = "tawasol_fb_db_v3";
+    const STORAGE_KEY = "tawasol_fb_state_v4";
+    const DB_NAME = "tawasol_fb_db_v4";
     const DB_STORE = "kv";
 
     let state = {
@@ -537,7 +582,7 @@
       lastSeenMsgIds: {}
     };
 
-    let lastBackPress = 0;
+    let lastBackTime = 0;
     let replyToMsg = null;
     let reactingMsgId = null;
     let mediaRecorder = null;
@@ -575,28 +620,27 @@
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
-        osc.frequency.value = 740;
+        osc.frequency.value = 780;
         gain.gain.value = 0.06;
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
-        osc.stop(ctx.currentTime + 0.12);
+        osc.stop(ctx.currentTime + 0.14);
       } catch (_) {}
     }
 
-    async function requestNotificationPermission() {
-      if (!("Notification" in window)) return showToast("الإشعارات غير مدعومة هنا");
-      const perm = await Notification.requestPermission();
-      showToast(perm === "granted" ? "تم تفعيل الإشعارات" : "تم رفض الإشعارات");
+    function testAlertSound() {
+      playPing();
+      showToast("تم تشغيل تنبيه الرسائل داخل التطبيق");
     }
 
-    function triggerLocalNotification(title, body) {
+    function triggerInAppAlert(title, body) {
       playPing();
-      if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-        try { new Notification(title, { body }); } catch (_) {}
+      if (navigator.vibrate) {
+        try { navigator.vibrate(120); } catch (_) {}
       }
-      if (!document.hidden && !state.activeChatId) {
-        showToast(`${title}: ${body}`);
+      if (!state.activeChatId || document.hidden) {
+        showToast(`🔔 ${title}: ${body}`);
       }
     }
 
@@ -708,7 +752,6 @@
       save();
       registerCurrentUserInDirectory();
       await syncDirectoryWithFirebase(true);
-      requestNotificationPermission();
       renderApp();
     }
 
@@ -1006,7 +1049,7 @@
         if (notifyNew && newest && newest.id !== prevLastId && newest.sender === "them") {
           const senderObj = (state.directory || []).find(u => normalizePhone(u.phone) === peer);
           const preview = newest.type === "sticker" ? "استيكر" : (newest.type === "audio" ? "ريكورد" : newest.text);
-          triggerLocalNotification(senderObj?.name || peer, preview);
+          triggerInAppAlert(senderObj?.name || peer, preview);
         }
 
         if (newest) state.lastSeenMsgIds["conv_" + convKey] = newest.id;
@@ -1264,19 +1307,14 @@
         let currentX = 0;
         let swiped = false;
         let longPressTimer = null;
-        let longPressed = false;
 
         el.addEventListener("touchstart", e => {
           startX = e.touches[0].clientX;
           currentX = startX;
           swiped = false;
-          longPressed = false;
           clearTimeout(longPressTimer);
           longPressTimer = setTimeout(() => {
-            if (!swiped) {
-              longPressed = true;
-              openReactionPicker(msgId);
-            }
+            if (!swiped) openReactionPicker(msgId);
           }, 500);
         }, { passive: true });
 
@@ -1295,11 +1333,7 @@
           clearTimeout(longPressTimer);
           const dx = currentX - startX;
           el.style.transform = "";
-          if (swiped && Math.abs(dx) > 45) {
-            setReply(msgId);
-          } else if (longPressed) {
-            longPressed = false;
-          }
+          if (swiped && Math.abs(dx) > 45) setReply(msgId);
         });
 
         el.addEventListener("contextmenu", e => {
@@ -1474,23 +1508,28 @@
       renderGroupsPage();
     }
 
+    function armBackGuard() {
+      history.pushState({ guard: 1 }, "", location.href);
+    }
+
     window.addEventListener("popstate", () => {
       if (state.activeChatId) {
         closeChat();
-        history.pushState(null, "", location.href);
+        armBackGuard();
         return;
       }
       const now = Date.now();
-      if (now - lastBackPress < 1800) window.close();
-      else {
-        lastBackPress = now;
-        history.pushState(null, "", location.href);
+      if (now - lastBackTime < 1800) {
+        try { window.history.go(-2); } catch (_) {}
+      } else {
+        lastBackTime = now;
+        armBackGuard();
         showToast("اضغط رجوع مرة أخرى للخروج");
       }
     });
 
     (async function init() {
-      history.pushState(null, "", location.href);
+      armBackGuard();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) Object.assign(state, JSON.parse(raw));
@@ -1500,6 +1539,12 @@
       if (idbData && !state.profile) Object.assign(state, idbData);
 
       renderApp();
+
+      setTimeout(() => {
+        const splash = document.getElementById("splash-screen");
+        if (splash) splash.classList.add("hide");
+      }, 1350);
+
       if (state.profile) {
         registerCurrentUserInDirectory();
         await syncDirectoryWithFirebase(false);
