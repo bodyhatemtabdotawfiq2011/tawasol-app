@@ -71,45 +71,6 @@
     .splash-title { font-size: 28px; font-weight: 800; letter-spacing: 0.5px; }
     .splash-sub { font-size: 13px; color: var(--muted); }
 
-    /* نافذة طلب الصلاحيات (سماح / لا) */
-    #perm-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 10050;
-      background: rgba(2, 6, 23, 0.78);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-    }
-    #perm-modal.open { display: flex; }
-    .perm-card {
-      width: 100%;
-      max-width: 360px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-    }
-    .perm-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 24px;
-    }
-    .perm-title { font-size: 17px; font-weight: 800; }
-    .perm-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
-    .perm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
-
     .app {
       width: 100%;
       max-width: 560px;
@@ -436,18 +397,6 @@
     <div class="splash-sub">دردشة فورية · استريك · ستيكرات</div>
   </div>
 
-  <div id="perm-modal" role="dialog" aria-modal="true">
-    <div class="perm-card">
-      <div id="perm-icon" class="perm-icon">🔔</div>
-      <div id="perm-title" class="perm-title">هل تريد السماح بالإشعارات؟</div>
-      <div id="perm-desc" class="perm-desc">لتنبيهك فوراً عند وصول رسائل جديدة.</div>
-      <div class="perm-actions">
-        <button id="perm-deny-btn" class="btn-ghost" type="button">لا</button>
-        <button id="perm-allow-btn" class="btn-primary" type="button">سماح</button>
-      </div>
-    </div>
-  </div>
-
   <div class="app">
     <section id="setup-page" class="page">
       <div class="card stack">
@@ -547,7 +496,7 @@
           <label class="field-label">تغيير صورة البروفايل</label>
           <input id="edit-avatar" type="file" accept="image/*" />
           <button class="btn-primary" onclick="saveProfileEdits()">حفظ التعديلات</button>
-          <button class="btn-ghost" onclick="runStartupPermissionsPrompt(true)">إعادة طلب صلاحيات الإشعارات والميكروفون</button>
+          <button class="btn-ghost" onclick="requestSystemPermissions()">تفعيل الإشعارات والميكروفون</button>
           <button class="btn-ghost" onclick="shareApp()">مشاركة التطبيق</button>
           <button class="btn-ghost" onclick="testAlertSound()">تجربة تنبيه الرسائل</button>
           <button class="btn-danger" onclick="resetAccount()">تسجيل خروج / مسح البيانات المحلية</button>
@@ -617,8 +566,8 @@
     const FIREBASE_DB_URL = "https://tawasol-app-acfa0-default-rtdb.firebaseio.com";
     const APP_SHARE_URL = "https://github.com/bodyhatemtabdotawfiq2011/tawasol-app/releases/download/v1.0.0/app-debug.apk";
 
-    const STORAGE_KEY = "tawasol_fb_state_v5";
-    const DB_NAME = "tawasol_fb_db_v5";
+    const STORAGE_KEY = "tawasol_fb_state_v6";
+    const DB_NAME = "tawasol_fb_db_v6";
     const DB_STORE = "kv";
 
     let state = {
@@ -630,13 +579,10 @@
       groups: [],
       messages: {},
       streaks: {},
-      lastSeenMsgIds: {},
-      permsAsked: false,
-      notifChoice: "unknown",
-      micChoice: "unknown"
+      lastSeenMsgIds: {}
     };
 
-    let lastBackTime = 0;
+    let backArmedAt = 0;
     let replyToMsg = null;
     let reactingMsgId = null;
     let mediaRecorder = null;
@@ -686,18 +632,23 @@
 
     function testAlertSound() {
       playPing();
-      showToast("تم تشغيل تنبيه الرسائل داخل التطبيق");
+      showSystemNotification("تواصل", "تنبيه تجريبي للرسائل");
+      showToast("تم تشغيل تنبيه الرسائل");
     }
 
-    function showSystemNotificationIfAllowed(title, body) {
-      if (state.notifChoice !== "granted") return;
-      if (!("Notification" in window)) return;
-      if (Notification.permission !== "granted") return;
+    async function showSystemNotification(title, body) {
       try {
-        new Notification(title, { body, icon: "./icon.png" });
-      } catch (_) {
-        try { new Notification(title, { body }); } catch (_) {}
-      }
+        if ("Notification" in window && Notification.permission === "granted") {
+          if ("serviceWorker" in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg && reg.showNotification) {
+              await reg.showNotification(title, { body, vibrate: [120] });
+              return;
+            }
+          }
+          new Notification(title, { body });
+        }
+      } catch (_) {}
     }
 
     function triggerInAppAlert(title, body) {
@@ -705,96 +656,25 @@
       if (navigator.vibrate) {
         try { navigator.vibrate(120); } catch (_) {}
       }
-      showSystemNotificationIfAllowed(title, body);
+      showSystemNotification(title, body);
       if (!state.activeChatId || document.hidden) {
         showToast(`🔔 ${title}: ${body}`);
       }
     }
 
-    function askPermissionDialog({ icon, title, desc }) {
-      return new Promise((resolve) => {
-        const modal = document.getElementById("perm-modal");
-        const allowBtn = document.getElementById("perm-allow-btn");
-        const denyBtn = document.getElementById("perm-deny-btn");
-
-        document.getElementById("perm-icon").textContent = icon;
-        document.getElementById("perm-title").textContent = title;
-        document.getElementById("perm-desc").textContent = desc;
-
-        function cleanup(val) {
-          modal.classList.remove("open");
-          allowBtn.removeEventListener("click", onAllow);
-          denyBtn.removeEventListener("click", onDeny);
-          resolve(val);
-        }
-        function onAllow() { cleanup(true); }
-        function onDeny() { cleanup(false); }
-
-        allowBtn.addEventListener("click", onAllow);
-        denyBtn.addEventListener("click", onDeny);
-        modal.classList.add("open");
-      });
-    }
-
-    async function requestMicPermissionFlow() {
-      const allowed = await askPermissionDialog({
-        icon: "🎤",
-        title: "هل تريد السماح بالميكروفون؟",
-        desc: "يحتاج التطبيق للميكروفون لتسجيل وإرسال الرسائل الصوتية."
-      });
-      if (!allowed) {
-        state.micChoice = "denied";
-        save();
-        return false;
+    async function requestSystemPermissions() {
+      if ("Notification" in window && Notification.permission === "default") {
+        try { await Notification.requestPermission(); } catch (_) {}
       }
       try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          state.micChoice = "denied";
-          save();
-          showToast("الجهاز لا يدعم تسجيل الصوت هنا");
-          return false;
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(t => t.stop());
+          showToast("تم تفعيل الميكروفون");
         }
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach(t => t.stop());
-        state.micChoice = "granted";
-        save();
-        return true;
       } catch (_) {
-        state.micChoice = "denied";
-        save();
-        showToast("لم يتم منح إذن الميكروفون من النظام");
-        return false;
+        showToast("فعّل الميكروفون من إعدادات أندرويد للتطبيق");
       }
-    }
-
-    async function runStartupPermissionsPrompt(force = false) {
-      if (!force && state.permsAsked) return;
-
-      const wantNotif = await askPermissionDialog({
-        icon: "🔔",
-        title: "هل تريد السماح بالإشعارات؟",
-        desc: "لإظهار تنبيهات الرسائل الجديدة عند وصولها."
-      });
-
-      if (wantNotif) {
-        if ("Notification" in window) {
-          try {
-            const res = await Notification.requestPermission();
-            state.notifChoice = res === "granted" ? "granted" : "denied";
-          } catch (_) {
-            state.notifChoice = "granted";
-          }
-        } else {
-          state.notifChoice = "granted";
-        }
-      } else {
-        state.notifChoice = "denied";
-      }
-
-      await requestMicPermissionFlow();
-
-      state.permsAsked = true;
-      save();
     }
 
     async function shareApp() {
@@ -1446,10 +1326,6 @@
     async function toggleRecording() {
       const btn = document.getElementById("record-btn");
       if (!isRecording) {
-        if (state.micChoice !== "granted") {
-          const ok = await requestMicPermissionFlow();
-          if (!ok) return;
-        }
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           audioChunks = [];
@@ -1478,9 +1354,7 @@
           btn.textContent = "⏹";
           showToast("جاري التسجيل...");
         } catch (_) {
-          state.micChoice = "denied";
-          save();
-          showToast("اسمح بصلاحية الميكروفون من إعدادات التطبيق");
+          showToast("فعّل الميكروفون من إعدادات التطبيق في أندرويد");
         }
       } else {
         isRecording = false;
@@ -1698,7 +1572,7 @@
     }
 
     function armBackGuard() {
-      history.pushState({ guard: 1 }, "", location.href);
+      history.pushState({ tawasolGuard: true }, "", location.href);
     }
 
     window.addEventListener("popstate", () => {
@@ -1708,10 +1582,11 @@
         return;
       }
       const now = Date.now();
-      if (now - lastBackTime < 1800) {
-        try { window.history.go(-2); } catch (_) {}
+      if (now - backArmedAt < 1800) {
+        try { window.close(); } catch (_) {}
+        try { history.go(-history.length); } catch (_) {}
       } else {
-        lastBackTime = now;
+        backArmedAt = now;
         armBackGuard();
         showToast("اضغط رجوع مرة أخرى للخروج");
       }
@@ -1729,11 +1604,10 @@
 
       renderApp();
 
-      setTimeout(async () => {
+      setTimeout(() => {
         const splash = document.getElementById("splash-screen");
         if (splash) splash.classList.add("hide");
-        await runStartupPermissionsPrompt(false);
-      }, 1350);
+      }, 1250);
 
       if (state.profile) {
         registerCurrentUserInDirectory();
