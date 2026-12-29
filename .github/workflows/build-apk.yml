@@ -22,6 +22,13 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Check repo structure
+        shell: bash
+        run: |
+          ls -la
+          ls -la android/app/src/main 2>/dev/null || true
+          find android/app/src/main -maxdepth 4 2>/dev/null || true
+
       - name: Capacitor sync (if present)
         shell: bash
         run: |
@@ -50,11 +57,15 @@ jobs:
                       tag = '<uses-permission android:name="' + perm + '" />'
                       txt = txt.replace("<application", tag + "\n    <application", 1)
               manifest.write_text(txt, encoding="utf-8")
+              print("Updated AndroidManifest.xml")
+          else:
+              print("AndroidManifest.xml not found")
 
-          matches = list(Path("android/app/src/main").rglob("MainActivity.java"))
+          matches = list(Path("android/app/src/main").rglob("MainActivity.java")) if Path("android/app/src/main").exists() else []
           if matches:
               main_java = matches[0]
               txt = main_java.read_text(encoding="utf-8")
+              changed = False
 
               if "requestPermissions(" not in txt and "super.onCreate(savedInstanceState);" in txt:
                   perm_block = (
@@ -74,6 +85,7 @@ jobs:
                       "super.onCreate(savedInstanceState);" + perm_block,
                       1,
                   )
+                  changed = True
 
               if "onPermissionRequest" not in txt and "}" in txt:
                   hook = (
@@ -92,8 +104,13 @@ jobs:
                   )
                   idx = txt.rfind("}")
                   txt = txt[:idx] + hook
+                  changed = True
 
-              main_java.write_text(txt, encoding="utf-8")
+              if changed:
+                  main_java.write_text(txt, encoding="utf-8")
+              print("Updated:", main_java)
+          else:
+              print("MainActivity.java not found")
           PY
 
       - name: Build Debug APK
