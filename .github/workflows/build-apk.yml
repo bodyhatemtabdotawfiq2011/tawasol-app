@@ -1,4 +1,4 @@
-herename: Build Tawasol APK
+name: Build Tawasol APK
 
 on:
   push:
@@ -22,12 +22,20 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Capacitor sync (if present)
+        shell: bash
+        run: |
+          if [ -f "package.json" ] && grep -q "@capacitor/cli" package.json; then
+            npm ci || npm install
+            npx cap sync android
+          fi
+
       - name: Ensure Android permissions & WebView audio grant (Android 10+)
         shell: bash
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ]; then
-            python3 - <<'PY'
+            python3 -c '
           from pathlib import Path
           p = Path("android/app/src/main/AndroidManifest.xml")
           txt = p.read_text(encoding="utf-8")
@@ -38,24 +46,23 @@ jobs:
               "android.permission.POST_NOTIFICATIONS",
           ]
           for perm in perms:
-              tag = f'<uses-permission android:name="{perm}" />'
+              tag = f"<uses-permission android:name=\"{perm}\" />"
               if perm not in txt:
                   txt = txt.replace("<application", f"{tag}\n    <application", 1)
           p.write_text(txt, encoding="utf-8")
-          PY
+          '
           fi
 
           MAIN_JAVA=$(find android/app/src/main -name "MainActivity.java" | head -n 1 || true)
           if [ -n "$MAIN_JAVA" ]; then
-            python3 - <<PY
+            python3 -c '
           from pathlib import Path
-          p = Path("$MAIN_JAVA")
+          import sys
+          p = Path(sys.argv[1])
           txt = p.read_text(encoding="utf-8")
 
-          if "requestPermissions(" not in txt:
-              if "onCreate(" in txt and "super.onCreate(" in txt:
-                  snippet = """
-        // طلب الصلاحيات من أندرويد 10 وانت طالع
+          if "requestPermissions(" not in txt and "super.onCreate(savedInstanceState);" in txt:
+              snippet = """
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             requestPermissions(new String[]{
                 android.Manifest.permission.POST_NOTIFICATIONS,
@@ -67,10 +74,10 @@ jobs:
             }, 1001);
         }
 """
-                  txt = txt.replace("super.onCreate(savedInstanceState);", "super.onCreate(savedInstanceState);" + snippet, 1)
+              txt = txt.replace("super.onCreate(savedInstanceState);", "super.onCreate(savedInstanceState);" + snippet, 1)
 
-          if "onPermissionRequest" not in txt:
-              bridge_hook = """
+          if "onPermissionRequest" not in txt and "}" in txt:
+              hook = """
     @Override
     public void onStart() {
         super.onStart();
@@ -83,21 +90,13 @@ jobs:
             });
         }
     }
+}
 """
-              last_brace = txt.rfind("}")
-              if last_brace != -1:
-                  txt = txt[:last_brace] + bridge_hook + "\n}\n"
+              i = txt.rfind("}")
+              txt = txt[:i] + hook
 
           p.write_text(txt, encoding="utf-8")
-          PY
-          fi
-
-      - name: Capacitor sync (if present)
-        shell: bash
-        run: |
-          if [ -f "package.json" ] && grep -q "@capacitor/cli" package.json; then
-            npm ci || npm install
-            npx cap sync android
+          ' "$MAIN_JAVA"
           fi
 
       - name: Build Debug APK
