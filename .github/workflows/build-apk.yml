@@ -26,6 +26,9 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          api-level: "34"
+          build-tools-version: "34.0.0"
 
       - name: Init Capacitor Android app
         run: |
@@ -51,7 +54,6 @@ jobs:
 
       - name: Patch permissions & MainActivity (Android 10+)
         run: |
-          MANIFEST="app_build/android/app/src/main/AndroidManifest.xml"
           python3 - <<'PY'
           from pathlib import Path
 
