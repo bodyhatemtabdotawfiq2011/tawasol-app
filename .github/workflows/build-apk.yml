@@ -1,86 +1,114 @@
-name: Build Tawasol APK
+herename: Build Tawasol APK
 
 on:
-  workflow_dispatch:
   push:
     branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
 
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: "17"
 
-      - name: Init Capacitor Android app
-        run: |
-          mkdir -p app_build/www
-          if [ -f "www/index.html" ]; then
-            cp -r www/* app_build/www/
-          else
-            cp index.html app_build/www/index.html
-          fi
-          cd app_build
-          npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
-          npx cap init Tawasol com.tawasol.app --web-dir www
-          npx cap add android
-          npx cap sync android
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Ensure Kotlin plugin in Android build.gradle
+      - name: Ensure Android permissions & WebView audio grant (Android 10+)
+        shell: bash
         run: |
-          ROOT_GRADLE="app_build/android/build.gradle"
-          if [ -f "$ROOT_GRADLE" ] && ! grep -q "kotlin-gradle-plugin" "$ROOT_GRADLE"; then
-            sed -i 's/dependencies {/dependencies {\n        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24"/' "$ROOT_GRADLE"
-          fi
-
-      - name: Add POST_NOTIFICATIONS permission
-        run: |
-          MANIFEST="app_build/android/app/src/main/AndroidManifest.xml"
-          if ! grep -q "POST_NOTIFICATIONS" "$MANIFEST"; then
-            sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" \/>/' "$MANIFEST"
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          txt = p.read_text(encoding="utf-8")
+          perms = [
+              "android.permission.INTERNET",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.POST_NOTIFICATIONS",
+          ]
+          for perm in perms:
+              tag = f'<uses-permission android:name="{perm}" />'
+              if perm not in txt:
+                  txt = txt.replace("<application", f"{tag}\n    <application", 1)
+          p.write_text(txt, encoding="utf-8")
+          PY
           fi
 
-      - name: Apply pic.jpg as Android app icon
+          MAIN_JAVA=$(find android/app/src/main -name "MainActivity.java" | head -n 1 || true)
+          if [ -n "$MAIN_JAVA" ]; then
+            python3 - <<PY
+          from pathlib import Path
+          p = Path("$MAIN_JAVA")
+          txt = p.read_text(encoding="utf-8")
+
+          if "requestPermissions(" not in txt:
+              if "onCreate(" in txt and "super.onCreate(" in txt:
+                  snippet = """
+        // طلب الصلاحيات من أندرويد 10 وانت طالع
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            requestPermissions(new String[]{
+                android.Manifest.permission.POST_NOTIFICATIONS,
+                android.Manifest.permission.RECORD_AUDIO
+            }, 1001);
+        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            requestPermissions(new String[]{
+                android.Manifest.permission.RECORD_AUDIO
+            }, 1001);
+        }
+"""
+                  txt = txt.replace("super.onCreate(savedInstanceState);", "super.onCreate(savedInstanceState);" + snippet, 1)
+
+          if "onPermissionRequest" not in txt:
+              bridge_hook = """
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setWebChromeClient(new com.getcapacitor.BridgeWebChromeClient(getBridge()) {
+                @Override
+                public void onPermissionRequest(final android.webkit.PermissionRequest request) {
+                    runOnUiThread(() -> request.grant(request.getResources()));
+                }
+            });
+        }
+    }
+"""
+              last_brace = txt.rfind("}")
+              if last_brace != -1:
+                  txt = txt[:last_brace] + bridge_hook + "\n}\n"
+
+          p.write_text(txt, encoding="utf-8")
+          PY
+          fi
+
+      - name: Capacitor sync (if present)
+        shell: bash
         run: |
-          if [ -f "pic.jpg" ]; then
-            sudo apt-get update && sudo apt-get install -y imagemagick
-            rm -rf app_build/android/app/src/main/res/mipmap-anydpi-v26
-            for dir in app_build/android/app/src/main/res/mipmap-*; do
-              case "$dir" in
-                *mdpi) size=48 ;;
-                *hdpi) size=72 ;;
-                *xhdpi) size=96 ;;
-                *xxhdpi) size=144 ;;
-                *xxxhdpi) size=192 ;;
-                *) size=192 ;;
-              esac
-              rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_foreground.webp"
-              convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher.png"
-              convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher_round.png"
-              convert pic.jpg -resize ${size}x${size}! "$dir/ic_launcher_foreground.png"
-            done
+          if [ -f "package.json" ] && grep -q "@capacitor/cli" package.json; then
+            npm ci || npm install
+            npx cap sync android
           fi
 
       - name: Build Debug APK
+        working-directory: android
+        shell: bash
         run: |
-          cd app_build/android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK ZIP
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Tawasol-APK
-          path: app_build/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
