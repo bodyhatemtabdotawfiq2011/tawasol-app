@@ -71,24 +71,27 @@ jobs:
                   '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
                   '<uses-permission android:name="android.permission.VIBRATE" />',
                   '<uses-permission android:name="android.permission.CAMERA" />',
-                  '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+                  '<uses-permission android:name="android:permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
                   '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
               ]
+              # تصليح أي غلطة سابقة في READ_EXTERNAL_STORAGE
+              perms = [p.replace("android:permission.READ_EXTERNAL_STORAGE", "android.permission.READ_EXTERNAL_STORAGE") for p in perms]
               for tag in perms:
                   if tag not in txt and "<application" in txt:
                       txt = txt.replace("<application", tag + "\n    <application", 1)
 
-              share_intent = """
-        <intent-filter>
-          <action android:name="android.intent.action.SEND" />
-          <category android:name="android.intent.category.DEFAULT" />
-          <data android:mimeType="image/*" />
-        </intent-filter>
-        <intent-filter>
-          <action android:name="android.intent.action.SEND_MULTIPLE" />
-          <category android:name="android.intent.category.DEFAULT" />
-          <data android:mimeType="image/*" />
-        </intent-filter>"""
+              share_intent = (
+                  "\n        <intent-filter>"
+                  "\n          <action android:name=\"android.intent.action.SEND\" />"
+                  "\n          <category android:name=\"android.intent.category.DEFAULT\" />"
+                  "\n          <data android:mimeType=\"image/*\" />"
+                  "\n        </intent-filter>"
+                  "\n        <intent-filter>"
+                  "\n          <action android:name=\"android.intent.action.SEND_MULTIPLE\" />"
+                  "\n          <category android:name=\"android.intent.category.DEFAULT\" />"
+                  "\n          <data android:mimeType=\"image/*\" />"
+                  "\n        </intent-filter>"
+              )
               if "android.intent.action.SEND_MULTIPLE" not in txt and "</activity>" in txt:
                   txt = txt.replace("</activity>", share_intent + "\n      </activity>", 1)
 
