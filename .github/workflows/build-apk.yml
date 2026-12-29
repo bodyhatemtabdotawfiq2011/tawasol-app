@@ -24,11 +24,14 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: "34"
-          build-tools-version: "34.0.0"
+      - name: Detect Android SDK path
+        run: |
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "SDK_DIR=$SDK_DIR"
+          ls -la "$SDK_DIR" || true
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "$SDK_DIR/platform-tools:$SDK_DIR/cmdline-tools/latest/bin:$SDK_DIR/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
 
       - name: Init Capacitor Android app
         run: |
@@ -45,8 +48,9 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Ensure Kotlin plugin in Android build.gradle
+      - name: Ensure SDK local.properties & Kotlin plugin
         run: |
+          echo "sdk.dir=${ANDROID_HOME}" > app_build/android/local.properties
           ROOT_GRADLE="app_build/android/build.gradle"
           if [ -f "$ROOT_GRADLE" ] && ! grep -q "kotlin-gradle-plugin" "$ROOT_GRADLE"; then
             sed -i 's/dependencies {/dependencies {\n        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24"/' "$ROOT_GRADLE"
