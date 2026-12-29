@@ -1,4 +1,4 @@
-name: Build Tawasol APK
+herename: Build Tawasol APK
 
 on:
   push:
@@ -8,120 +8,37 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
 
-      - name: Check repo structure
-        shell: bash
-        run: |
-          ls -la
-          ls -la android/app/src/main 2>/dev/null || true
-          find android/app/src/main -maxdepth 4 2>/dev/null || true
-
-      - name: Capacitor sync (if present)
-        shell: bash
+      - name: Sync Capacitor if present
         run: |
           if [ -f "package.json" ] && grep -q "@capacitor/cli" package.json; then
             npm ci || npm install
             npx cap sync android
           fi
 
-      - name: Ensure Android permissions & WebView audio grant (Android 10+)
-        shell: bash
+      - name: Patch AndroidManifest and MainActivity
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
+          chmod +x .github/scripts/patch_android.sh 2>/dev/null || true
+          if [ -f ".github/scripts/patch_android.sh" ]; then
+            bash .github/scripts/patch_android.sh
+          fi
 
-          manifest = Path("android/app/src/main/AndroidManifest.xml")
-          if manifest.exists():
-              txt = manifest.read_text(encoding="utf-8")
-              perms = [
-                  "android.permission.INTERNET",
-                  "android.permission.RECORD_AUDIO",
-                  "android.permission.MODIFY_AUDIO_SETTINGS",
-                  "android.permission.POST_NOTIFICATIONS",
-              ]
-              for perm in perms:
-                  if perm not in txt:
-                      tag = '<uses-permission android:name="' + perm + '" />'
-                      txt = txt.replace("<application", tag + "\n    <application", 1)
-              manifest.write_text(txt, encoding="utf-8")
-              print("Updated AndroidManifest.xml")
-          else:
-              print("AndroidManifest.xml not found")
-
-          matches = list(Path("android/app/src/main").rglob("MainActivity.java")) if Path("android/app/src/main").exists() else []
-          if matches:
-              main_java = matches[0]
-              txt = main_java.read_text(encoding="utf-8")
-              changed = False
-
-              if "requestPermissions(" not in txt and "super.onCreate(savedInstanceState);" in txt:
-                  perm_block = (
-                      "\n        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {\n"
-                      "            requestPermissions(new String[]{\n"
-                      "                android.Manifest.permission.POST_NOTIFICATIONS,\n"
-                      "                android.Manifest.permission.RECORD_AUDIO\n"
-                      "            }, 1001);\n"
-                      "        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {\n"
-                      "            requestPermissions(new String[]{\n"
-                      "                android.Manifest.permission.RECORD_AUDIO\n"
-                      "            }, 1001);\n"
-                      "        }\n"
-                  )
-                  txt = txt.replace(
-                      "super.onCreate(savedInstanceState);",
-                      "super.onCreate(savedInstanceState);" + perm_block,
-                      1,
-                  )
-                  changed = True
-
-              if "onPermissionRequest" not in txt and "}" in txt:
-                  hook = (
-                      "\n    @Override\n"
-                      "    public void onStart() {\n"
-                      "        super.onStart();\n"
-                      "        if (getBridge() != null && getBridge().getWebView() != null) {\n"
-                      "            getBridge().getWebView().setWebChromeClient(new com.getcapacitor.BridgeWebChromeClient(getBridge()) {\n"
-                      "                @Override\n"
-                      "                public void onPermissionRequest(final android.webkit.PermissionRequest request) {\n"
-                      "                    runOnUiThread(() -> request.grant(request.getResources()));\n"
-                      "                }\n"
-                      "            });\n"
-                      "        }\n"
-                      "    }\n}\n"
-                  )
-                  idx = txt.rfind("}")
-                  txt = txt[:idx] + hook
-                  changed = True
-
-              if changed:
-                  main_java.write_text(txt, encoding="utf-8")
-              print("Updated:", main_java)
-          else:
-              print("MainActivity.java not found")
-          PY
-
-      - name: Build Debug APK
+      - name: Assemble Debug APK
         working-directory: android
-        shell: bash
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: Tawasol-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
