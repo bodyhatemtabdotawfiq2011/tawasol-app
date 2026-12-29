@@ -56,7 +56,7 @@ jobs:
             sed -i 's/dependencies {/dependencies {\n        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24"/' "$ROOT_GRADLE"
           fi
 
-      - name: Patch permissions & MainActivity (Android 10+)
+      - name: Patch permissions, share intent & MainActivity (Android 10+)
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -65,21 +65,48 @@ jobs:
           if m.exists():
               txt = m.read_text(encoding="utf-8")
               perms = [
-                  "android.permission.INTERNET",
-                  "android.permission.RECORD_AUDIO",
-                  "android.permission.MODIFY_AUDIO_SETTINGS",
-                  "android.permission.POST_NOTIFICATIONS",
+                  '<uses-permission android:name="android.permission.INTERNET" />',
+                  '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+                  '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+                  '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+                  '<uses-permission android:name="android.permission.VIBRATE" />',
+                  '<uses-permission android:name="android.permission.CAMERA" />',
+                  '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+                  '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
               ]
-              for p in perms:
-                  tag = f'<uses-permission android:name="{p}" />'
-                  if p not in txt and "<application" in txt:
+              for tag in perms:
+                  if tag not in txt and "<application" in txt:
                       txt = txt.replace("<application", tag + "\n    <application", 1)
+
+              share_intent = """
+        <intent-filter>
+          <action android:name="android.intent.action.SEND" />
+          <category android:name="android.intent.category.DEFAULT" />
+          <data android:mimeType="image/*" />
+        </intent-filter>
+        <intent-filter>
+          <action android:name="android.intent.action.SEND_MULTIPLE" />
+          <category android:name="android.intent.category.DEFAULT" />
+          <data android:mimeType="image/*" />
+        </intent-filter>"""
+              if "android.intent.action.SEND_MULTIPLE" not in txt and "</activity>" in txt:
+                  txt = txt.replace("</activity>", share_intent + "\n      </activity>", 1)
+
               m.write_text(txt, encoding="utf-8")
 
           mains = list(Path("app_build/android/app/src/main").rglob("MainActivity.java"))
           if mains:
               main_java = mains[0]
               txt = main_java.read_text(encoding="utf-8")
+
+              flag_secure = "getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE);"
+              if "FLAG_SECURE" not in txt and "super.onCreate(savedInstanceState);" in txt:
+                  txt = txt.replace(
+                      "super.onCreate(savedInstanceState);",
+                      "super.onCreate(savedInstanceState);\n        " + flag_secure,
+                      1,
+                  )
+
               if "requestPermissions(" not in txt and "super.onCreate(savedInstanceState);" in txt:
                   req = (
                       "\n        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {\n"
@@ -89,6 +116,7 @@ jobs:
                       "        }\n"
                   )
                   txt = txt.replace("super.onCreate(savedInstanceState);", "super.onCreate(savedInstanceState);" + req, 1)
+
               if "onPermissionRequest" not in txt and "}" in txt:
                   hook = (
                       "\n    @Override\n"
@@ -106,6 +134,7 @@ jobs:
                   )
                   idx = txt.rfind("}")
                   txt = txt[:idx] + hook
+
               main_java.write_text(txt, encoding="utf-8")
           PY
 
